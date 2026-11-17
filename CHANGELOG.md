@@ -11,6 +11,7 @@ At a release, `Unreleased` becomes the new version heading with its date.
 ## [Unreleased]
 
 ### Added
+- Postprocessors: a thread can be written pass by pass with moves synchronised with the spindle (`threading_style = synced_passes`, G33 in LinuxCNC: new concept `[thread_move]`, token `<lead>`). The picture and the checks now follow the passes of G76.
 - The target Z of a new facing block is a preference (FACING_TARGET_Z_MM).
 - Contour from points: Add block > Contour from points... types a turning contour as a table of corners (X, Z, a radius or chamfer), or pastes them as text; the sketch it makes is fully dimensioned (X as diameters, Z from Z0); Edit as points... on a contour changes it the same way (this replaces relations and dimensions added in the sketch editor).
 - Zoom without a mouse wheel: Ctrl+Up zooms in and Ctrl+Down zooms out in the sketch editor, the 2D picture and the 3D view.
