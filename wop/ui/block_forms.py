@@ -156,6 +156,7 @@ class FieldSpec:
     preview: str = ""  # CHOICE of styles: the block type whose style pictures are shown when an entry of the list is hovered
     minimum: float | None = None  # a number outside these limits is refused
     maximum: float | None = None
+    suggestions: tuple[tuple[str, tuple[str, ...]], ...] = ()  # TEXT: a menu of values by group (heading, values); typing stays free
 
     def display_label(self, x_mode: XInputMode) -> str:
         if self.is_radius and x_mode is XInputMode.DIAMETER:
@@ -364,6 +365,13 @@ def form_for(obj: Any, context: FormContext = FormContext()) -> list[FieldSpec]:
     specs = [dataclasses.replace(s, choices=tuple(Choice(c.value, shown_unit(c.label)) for c in s.choices)) if s.choices else s for s in specs]  # a choice "mm" says "in" in inches
     if getattr(obj, "metric_only", False):
         specs = [dataclasses.replace(spec, metric=True) for spec in specs]
+    menus = getattr(obj, "field_suggestions", None)  # an object may offer a menu of values beside some of its text fields
+    if callable(menus):
+        offered = menus()
+        specs = [
+            dataclasses.replace(spec, suggestions=offered[spec.path[0]]) if len(spec.path) == 1 and spec.path[0] in offered and spec.kind is FieldKind.TEXT else spec
+            for spec in specs
+        ]
     specs = _with_function_fields(obj, specs, context)
     shown = getattr(obj, "form_fields", None)  # an object may show only the fields that matter for its current values
     if callable(shown):
