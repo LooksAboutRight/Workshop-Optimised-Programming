@@ -120,6 +120,8 @@ Rules for this list:
 | N24 | Trim, mirror, fillet, chamfer, construction lines | `tests/test_sketch_edit.py`, `tests/test_sketch_swipe_trim.py`, `tests/test_sketch_modify_session.py` | Done |
 | N25 | Modes for part contour, tool shape and workholding outline | `tests/test_sketch_modes.py`, `tests/test_sketch_targets.py`, `tests/test_sketch_real_data.py` | Done |
 | N40 | Ctrl+click selects several things | Ctrl+click on three things selects them; on a selected one takes it out. | Done |
+| N57 | Pan the sketch without a middle button | Ctrl + left drag moves the picture with any tool and changes neither the sketch nor the selection (`tests/test_zoom_pan_keys.py`). | Done, not tried |
+| N58 | A selection box that adds to the selection | While selecting, Ctrl + right drag adds everything inside the box and keeps what was selected (`tests/test_zoom_pan_keys.py`). | Done, not tried |
 | N41 | Horizontal and Vertical with one point wait for a second pick | Nothing changes until a second point or the origin is clicked. | Done |
 | N42 | Radius or diameter between a thing and a centre line | `tests/test_sketch_radius_dimension.py` | Done |
 | N43 | A fillet or chamfer is one unit | `tests/test_sketch_corner_link.py` | Done |
@@ -232,6 +234,7 @@ Rules for this list:
 | V4 | Pictures follow the OS theme | Light and dark are readable. | Done |
 | V5 | 3D view in the centre with a 2D/3D toggle | The toggle does not move the window. | Done |
 | N8 | Zoom and pan of the 2D picture | Wheel and drag change the view; a double click shows the whole picture. | Done |
+| N56 | Zoom without a mouse wheel | Ctrl+Up zooms in and Ctrl+Down out in the sketch editor, the 2D picture and the 3D view (`tests/test_zoom_pan_keys.py`). | Done, not tried |
 | N50 | The 2D picture fits the part and the cutting moves | The extent has no point that only a rapid reaches. | Done |
 | N51 | Lines keep their width when zoomed | The picture is drawn again with widths divided by the zoom (`tests/test_qt_real.py`). | Done |
 | Z1 | 3D view built block by block | `tests/test_view3d.py`, `tests/test_gl_view.py` | Done |

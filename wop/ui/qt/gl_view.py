@@ -3,7 +3,7 @@
 The triangles of the part, the chuck and the jaws are drawn by the graphics card with a depth buffer. The lines of the
 path, the finished outline and the tool, and the tool's fill, are drawn over them with QPainter, so they stay thin and
 dashed on every system. Drag with the left or middle mouse button moves the picture (in `turns` mode it turns it), the
-wheel zooms, a double click or "Reset view" comes back to the start.
+wheel or Ctrl+Up / Ctrl+Down zooms, a double click or "Reset view" comes back to the start.
 
 `opengl_works` says whether this computer can open an OpenGL context at all; the window falls back to the 2D picture when
 it cannot.
@@ -33,6 +33,7 @@ from .. import view3d_constants as v
 from ..view3d import Camera, Scene, Stroke, _Projection, view_matrix
 from . import gl_constants as gl
 from .qt_constants import OVERLAY_MARGIN_PX
+from .zoom_keys import add_zoom_keys
 
 WHEEL_STEP_DEGREES = 120  # one notch of a mouse wheel
 ZOOM_PER_NOTCH = 1.15
@@ -90,6 +91,7 @@ class GLSceneView(QOpenGLWidget):
         self._buffers: dict[str, tuple[QOpenGLBuffer, int]] = {}
         self._last: QPointF | None = None
         self._overlays: list[tuple[QWidget, str]] = []
+        add_zoom_keys(self, self.zoom_notches)
 
     # --- the scene --------------------------------------------------------------------------------------------------
 
@@ -281,5 +283,9 @@ class GLSceneView(QOpenGLWidget):
         menu.exec(event.globalPos())
 
     def wheelEvent(self, event) -> None:  # noqa: N802 (Qt name)
-        self.camera = self.camera.zoomed(ZOOM_PER_NOTCH ** (event.angleDelta().y() / WHEEL_STEP_DEGREES))
+        self.zoom_notches(event.angleDelta().y() / WHEEL_STEP_DEGREES)
+
+    def zoom_notches(self, notches: float) -> None:
+        """Zoom by notches of the wheel (positive: in)."""
+        self.camera = self.camera.zoomed(ZOOM_PER_NOTCH ** notches)
         self.update()

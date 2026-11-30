@@ -1,8 +1,8 @@
 """The 3D view as a widget for the centre of the window (requirement V5).
 
 The view direction is fixed (turning gave odd angles). Drag with the left or middle mouse button (or a finger or
-pen) to move the picture, wheel to zoom, double click or "Reset view" to come back to the start. The drawing is done by
-`GLSceneView` with OpenGL.
+pen) to move the picture, wheel or Ctrl+Up / Ctrl+Down to zoom, double click or "Reset view" to come back to the
+start. The drawing is done by `GLSceneView` with OpenGL.
 """
 
 from __future__ import annotations

@@ -1,6 +1,7 @@
 """The sketch editor window (experimental, built next to the old contour editor).
 
-A canvas to draw on (zoom with the wheel, pan with the middle mouse button) and a strip of square buttons with pictograms.
+A canvas to draw on (zoom with the wheel or Ctrl+Up / Ctrl+Down, pan with the middle mouse button or Ctrl + left drag,
+Ctrl + right drag adds a box to the selection) and a strip of square buttons with pictograms.
 All the logic is in `SketchSession`; this file only turns mouse and keys into session calls and paints the result.
 Opened for a target (a contour of the part, a tool shape, an outline of workholding) it has OK and Cancel and says what
 is still wrong with the outline; without a target it is a free sketch that is only looked at.

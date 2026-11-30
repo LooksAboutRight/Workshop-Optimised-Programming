@@ -335,6 +335,11 @@ class SketchSession(SketchSteppingMixin, SketchRelationsMixin, SketchModifyMixin
                 self._drag_base = {i: self.sketch.point(i).position for i in self._moving_points()}
         self._notify()
 
+    def begin_box(self, position: Point) -> None:
+        """Select tool: start a selection box here, over a thing or not; `release` with `add` joins it to the selection."""
+        self._drag_mode, self.band = "band", (position, position)
+        self._notify()
+
     def drag(self, position: Point, tolerance: float) -> None:
         if self._drag_mode == "move" and self._drag_start is not None:
             self._move_selection(position)

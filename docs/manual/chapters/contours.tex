@@ -50,7 +50,7 @@ There is no menu entry for it. The editor knows what it was opened for, and it c
 \subsection{The parts of the window}
 \begin{description}
 \item[The buttons] on the left are square with a small picture. Hold the mouse over a button to see what it does (Figure~\ref{fig:sketch_hover_text}). They are in five sections: \emph{Draw}, \emph{Edit}, \emph{Constraints}, \emph{Mark} and \emph{General}.
-\item[The drawing] fills the middle. It shows a grid, the origin (a small ring) and the spindle axis. Use the mouse wheel to zoom, and drag with the middle mouse button to move the picture.
+\item[The drawing] fills the middle. It shows a grid, the origin (a small ring) and the spindle axis. Use the mouse wheel to zoom, and drag with the middle mouse button to move the picture. Without a wheel or a middle button, press \key{Ctrl}+\key{Up} or \key{Ctrl}+\key{Down} to zoom, and hold \key{Ctrl} while you drag with the left button to move the picture.
 \item[The hint] under the drawing says what to click next for the tool that is on.
 \item[The check] under the hint says \emph{The outline can be used}, or lists what is wrong. \button{OK} stays off until the list is empty.
 \item[The tray] on the right of the drawing lists the relations and dimensions (Section~\ref{sec:sketch:tray}). It starts folded; click its handle to open it.
@@ -83,7 +83,7 @@ The button \button{Snap} in the section \emph{General} turns snapping on and off
 
 \section{Selecting and moving}\label{sec:sketch:select}
 
-When no tool is on, you are selecting. Click a point or a piece to select it; it turns pink. Hold \key{Ctrl} to add to the selection or to take away from it. Drag on empty space to select with a box. \key{Delete} removes the selection and every piece that ends on a selected point.
+When no tool is on, you are selecting. Click a point or a piece to select it; it turns pink. Hold \key{Ctrl} to add to the selection or to take away from it. Drag on empty space to select with a box. To add a box to what is already selected, hold \key{Ctrl} and drag with the right button. \key{Delete} removes the selection and every piece that ends on a selected point.
 
 Drag a selected point or piece to move it. What happens depends on what is already fixed. A free point follows the mouse. A point that is tied by relations or dimensions moves only as far as they allow; if the mouse asks for more, the point follows a part of the way. If you drop a point on another point, the two become one.
 

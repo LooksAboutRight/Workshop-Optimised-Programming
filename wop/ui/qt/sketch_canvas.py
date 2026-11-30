@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QPolygonF
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QApplication, QWidget
 
 from ...core.constants import CLAMP_PLANE_POINT, SAFE_POINT_KEY
 from ...core.geometry import ArcSegment, Point, Segment
@@ -43,6 +43,7 @@ from .sketch_view_constants import (
     TAG_OFFSET_PX,
     ZOOM_STEP,
 )
+from .zoom_keys import add_zoom_keys, zoom_point
 
 
 class SketchCanvas(QWidget):
@@ -57,11 +58,15 @@ class SketchCanvas(QWidget):
         self.origin = QPointF(0, 0)
         self._placed = False
         self._panning_from: QPointF | None = None
+        self._pan_button = Qt.MiddleButton  # the button that holds the picture while it is panned
+        self._ctrl_press: QPointF | None = None  # Ctrl + left button is down and the mouse has not moved: a click or a pan
+        self._boxing = False  # Ctrl + right button draws a selection box
         self._tag_rects: list[tuple[QRectF, int]] = []  # where the numbers and tags were drawn the last time
         self.setMouseTracking(True)
         self.setFocusPolicy(Qt.StrongFocus)
         self.setMinimumSize(CANVAS_MIN_WIDTH_PX, CANVAS_MIN_HEIGHT_PX)
         session.subscribe(self.update)
+        add_zoom_keys(self, lambda notches: self.zoom_notches(notches, zoom_point(self)))
 
     # --- coordinates --------------------------------------------------------------------------------------------------
 
@@ -79,33 +84,57 @@ class SketchCanvas(QWidget):
 
     def mousePressEvent(self, event) -> None:
         if event.button() == Qt.MiddleButton:
-            self._panning_from = event.position()
+            self._panning_from, self._pan_button = event.position(), Qt.MiddleButton
         elif event.button() == Qt.RightButton:
-            self.session.cancel()
+            if event.modifiers() & Qt.ControlModifier and self.session.tool == TOOL_SELECT:
+                self._boxing = True
+                self.session.begin_box(self.to_world(event.position()))
+            else:
+                self.session.cancel()
         elif event.button() == Qt.LeftButton:
-            tag = self._tag_at(event.position())
-            if tag is not None and self.session.tool == TOOL_SELECT:  # on a number: it is chosen, and moves with the mouse
-                self.session.begin_dimension_drag(tag, self.to_world(event.position()))
-                return
-            self.session.press(self.to_world(event.position()), self.tolerance, bool(event.modifiers() & Qt.ControlModifier))
+            if event.modifiers() & Qt.ControlModifier:  # a click or a pan: known when the mouse moves or the button comes up
+                self._ctrl_press = event.position()
+            else:
+                self._left_press(event.position(), False)
+
+    def _left_press(self, position: QPointF, add: bool) -> None:
+        tag = self._tag_at(position)
+        if tag is not None and self.session.tool == TOOL_SELECT:  # on a number: it is chosen, and moves with the mouse
+            self.session.begin_dimension_drag(tag, self.to_world(position))
+            return
+        self.session.press(self.to_world(position), self.tolerance, add)
 
     def mouseMoveEvent(self, event) -> None:
+        if self._ctrl_press is not None:
+            if (event.position() - self._ctrl_press).manhattanLength() < QApplication.startDragDistance():
+                return  # a hand that shakes a little still clicks
+            self._panning_from, self._pan_button, self._ctrl_press = self._ctrl_press, Qt.LeftButton, None
         if self._panning_from is not None:
             self.origin += event.position() - self._panning_from
             self._panning_from = event.position()
             self.update()
-        elif event.buttons() & Qt.LeftButton:
+        elif self._boxing or event.buttons() & Qt.LeftButton:
             self.session.drag(self.to_world(event.position()), self.tolerance)
         else:
             self.session.move_hover(self.to_world(event.position()), self.tolerance)
 
     def mouseReleaseEvent(self, event) -> None:
-        if event.button() == Qt.MiddleButton:
+        if self._panning_from is not None and event.button() == self._pan_button:
             self._panning_from = None
+        elif self._boxing and event.button() == Qt.RightButton:
+            self._boxing = False
+            self.session.release(self.to_world(event.position()), self.tolerance, True)
         elif event.button() == Qt.LeftButton:
-            self.session.release(self.to_world(event.position()), self.tolerance, bool(event.modifiers() & Qt.ControlModifier))
+            add = bool(event.modifiers() & Qt.ControlModifier)
+            if self._ctrl_press is not None:  # Ctrl+click: the mouse stayed in its place
+                self._left_press(self._ctrl_press, True)
+                self._ctrl_press, add = None, True
+            self.session.release(self.to_world(event.position()), self.tolerance, add)
 
     def mouseDoubleClickEvent(self, event) -> None:
+        if event.modifiers() & Qt.ControlModifier:
+            self.mousePressEvent(event)  # the second of two quick presses: it pans, clicks or draws a box like the first
+            return
         tag = self._tag_at(event.position())
         if tag is not None and event.button() == Qt.LeftButton:
             self.dimension_edit_requested.emit(tag)
@@ -114,10 +143,13 @@ class SketchCanvas(QWidget):
         return next((cid for rect, cid in reversed(self._tag_rects) if rect.contains(position)), None)
 
     def wheelEvent(self, event) -> None:
-        before = self.to_world(event.position())
-        self.scale *= ZOOM_STEP if event.angleDelta().y() > 0 else 1 / ZOOM_STEP
-        after = self.to_screen(before)
-        self.origin += event.position() - after  # the point under the mouse stays where it is
+        self.zoom_notches(1 if event.angleDelta().y() > 0 else -1, event.position())
+
+    def zoom_notches(self, notches: int, position: QPointF) -> None:
+        """Zoom by notches of the wheel (positive: in); the point under `position` stays where it is."""
+        before = self.to_world(position)
+        self.scale *= ZOOM_STEP ** notches
+        self.origin += position - self.to_screen(before)
         self.update()
 
     def keyPressEvent(self, event) -> None:

@@ -10,14 +10,15 @@ from PySide6.QtWidgets import QWidget
 from ..ui_constants import WHEEL_NOTCH_UNITS, ZOOM_MIN, ZOOM_PER_WHEEL_NOTCH
 from ..view_zoom import ZoomPan
 from .qt_constants import OVERLAY_MARGIN_PX, ZOOM_REDRAW_DELAY_MS
+from .zoom_keys import add_zoom_keys, zoom_point
 
 TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT = "top-left", "top-right", "bottom-left", "bottom-right"
 
 
 class OverlaySvgWidget(QSvgWidget):
     """The picture keeps its aspect ratio; overlays stay in the corners of the whole widget and
-    never change the size or position of the drawing, unless the user zooms (wheel) or pans (drag with the left
-    or middle button); a double click, or `reset_view`, shows the whole picture again.
+    never change the size or position of the drawing, unless the user zooms (wheel or Ctrl+Up / Ctrl+Down) or pans (drag
+    with the left or middle button); a double click, or `reset_view`, shows the whole picture again.
 
     The renderer only enlarges the picture, so its lines get thicker; `zoom_settled` tells the owner to draw the picture
     again with lines of 1 / `zoom` of their width (`line_scale`)."""
@@ -35,6 +36,7 @@ class OverlaySvgWidget(QSvgWidget):
         self._view = ZoomPan()
         self._drag_from: QPointF | None = None
         self._home: tuple[float, float, float, float] | None = None  # the part of the picture shown first (picture units)
+        add_zoom_keys(self, lambda notches: self.zoom_notches(notches, zoom_point(self)))
 
     def set_home(self, home: tuple[float, float, float, float] | None) -> None:
         """The rectangle of the picture the window shows first (and on reset); the rest of the picture is reached by zooming out."""
@@ -96,17 +98,20 @@ class OverlaySvgWidget(QSvgWidget):
     def wheelEvent(self, event) -> None:  # noqa: N802 (Qt name)
         notches = event.angleDelta().y() / WHEEL_NOTCH_UNITS
         if notches:
-            cursor = event.position()
-            before = self._view.zoom
-            self._view.zoom_at(
-                (cursor.x(), cursor.y()), self._base_rect(), ZOOM_PER_WHEEL_NOTCH ** notches, self._window_rect(), self._min_zoom(),
-            )
-            if self._view.zoom <= self._min_zoom() < ZOOM_MIN:
-                self._centre_whole()
-            self.update()
-            if self._view.zoom != before:
-                self._settle_timer.start()
+            self.zoom_notches(notches, event.position())
             event.accept()
+
+    def zoom_notches(self, notches: float, cursor: QPointF) -> None:
+        """Zoom by notches of the wheel (positive: in); the point of the picture under `cursor` stays where it is."""
+        before = self._view.zoom
+        self._view.zoom_at(
+            (cursor.x(), cursor.y()), self._base_rect(), ZOOM_PER_WHEEL_NOTCH ** notches, self._window_rect(), self._min_zoom(),
+        )
+        if self._view.zoom <= self._min_zoom() < ZOOM_MIN:
+            self._centre_whole()
+        self.update()
+        if self._view.zoom != before:
+            self._settle_timer.start()
 
     def mousePressEvent(self, event) -> None:  # noqa: N802 (Qt name)
         if event.button() in (Qt.LeftButton, Qt.MiddleButton):

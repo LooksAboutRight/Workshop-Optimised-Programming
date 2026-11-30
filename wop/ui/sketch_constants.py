@@ -37,7 +37,7 @@ ORTHO_SNAP_ANGLE_DEG = 1.5  # a line drawn this close to horizontal or vertical 
 SNAP_RADIUS_PX = 6  # how near the mouse must be to a point or piece, on the screen
 
 PROMPTS = (
-    (TOOL_SELECT, "Click a point or piece (Ctrl adds or takes away). Drag it to move it, or drag on empty space to select with a box. Delete removes the selection."),
+    (TOOL_SELECT, "Click a point or piece (Ctrl adds or takes away). Drag it to move it, or drag on empty space to select with a box (Ctrl + right button adds a box). Delete removes the selection."),
     (TOOL_LINE, "Click the start, then the end. The next line continues from the end. Right click ends the line, Esc ends it and goes back to selecting."),
     (TOOL_CIRCLE, "Click the centre, then a point on the circle."),
     (TOOL_ARC_CENTRE, "Click the centre, then the start, then the end of the arc (the end sets the direction)."),
