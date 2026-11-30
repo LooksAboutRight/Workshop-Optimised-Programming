@@ -15,7 +15,8 @@ A tool that is symmetric in Z (a threading tool) is touched off at its lowest X 
 Any other choice is a named point `tip` drawn in the tool shape editor; it replaces the computed one.
 
 Tools are stored in the coordinates they were drawn in. `with_tip_at_origin` moves the whole tool so that the
-reference point is the origin: the checks, the pictures and the block planners use that tool.
+reference point is the origin: the checks, the pictures and the block planners use that tool, and the Tools view and the
+sketch editor show it (`tool_shape.at_touch_off` moves the sketch too).
 """
 
 from __future__ import annotations

@@ -25,6 +25,7 @@ from dataclasses import dataclass, replace
 from enum import Enum
 
 from ..constants import (
+    CUT_END_SNAP_MM,
     EXAMPLE_FEED_MM_PER_REV,
     EXAMPLE_GROOVE_BOTTOM_RADIUS_MM,
     EXAMPLE_GROOVE_START_Z_MM,
@@ -42,6 +43,7 @@ from ..constants import (
 )
 from ..geometry import LineSegment, Point, Segment
 from ..geometry.chains import reversed_segment
+from ..program_model.cutoff import split_off
 from ..program_model.operations import BlockBegin, BlockEnd, SetSpindle, SpindleSetting, finishing_spindle
 from ..reach import prepare_tool
 from ..geometry.region import Region
@@ -203,8 +205,8 @@ class GroovingBlock(Block):
         surface = bounds.max_x if self.side is TurningSide.OUTSIDE else bounds.min_x
         z_high, z_low = self.start_z_mm, self.start_z_mm - self.width_mm
         sign = 1 if self.side is TurningSide.OUTSIDE else -1
-        right = edge_pieces(self.right_edge_kind, self.right_edge_mm, True, surface, z_high, sign)
-        left = edge_pieces(self.left_edge_kind, self.left_edge_mm, False, surface, z_low, sign)
+        right = edge_pieces(self.right_edge_kind, self.right_edge_mm, True, _surface_at(context.residual, z_high, 1, sign, surface), z_high, sign)
+        left = edge_pieces(self.left_edge_kind, self.left_edge_mm, False, _surface_at(context.residual, z_low, -1, sign, surface), z_low, sign)
         top = right[-1].end if right else Point(surface, z_high)  # where the wall starts under its edge
         low = left[-1].end if left else Point(surface, z_low)
         walls = [Point(self.bottom_radius_mm, z_high), Point(self.bottom_radius_mm, z_low), low]
@@ -249,19 +251,18 @@ class GroovingBlock(Block):
         rough_bottom = self.bottom_radius_mm + place.sign * allowance
         self._check_allowance(place, rough_bottom)
         self._check_edges(place)
-        groove = self._groove_input(place, rough_bottom, finishing)
-        open_for_the_tool = planned
-        if groove.relief_low_z is not None and groove.relief_low_z < place.z_low - GEOMETRY_TOLERANCE_MM:
-            # the first plunges of a cut-off with an edge reach a little past the wall nearer the chuck, so that the wall of the part keeps its skin
-            open_for_the_tool = planned.union(residual.intersection(Region.rectangle(near, groove.relief_low_z, far, place.z_low)))
-        sweeper = Sweeper(context, residual.difference(open_for_the_tool))
+        rest = residual.difference(planned)
+        # a part-off: the groove goes to the axis, or it breaks into a bore and what is left falls into two pieces
+        cuts_off = place.sign > 0 and (self.bottom_radius_mm <= GEOMETRY_TOLERANCE_MM or not split_off(rest)[1].is_empty)
+        groove = self._groove_input(place, rough_bottom, finishing, cuts_off)
+        sweeper = Sweeper(context, rest)
         path = self._path(context, bounds, place, sweeper)
         plunges = self._plunges(groove)
 
         feed = self.feed_mm_per_rev
         finish_feed = self.finish_feed_mm_per_rev or feed
         finishing_started = False
-        part_off = False  # a groove that goes to the axis has cut the part off
+        part_off = False  # a part-off has reached its depth
         part_edge_late = False
         for step in plunges:
             edge = step.side if isinstance(step, EdgeCut) else step.edge
@@ -275,10 +276,10 @@ class GroovingBlock(Block):
                 if path.started and self.finish_spindle_value is not None:
                     path.operations.append(SetSpindle(finishing_spindle(self.spindle, self.finish_spindle_value)))  # often faster
             if edge is not None:  # the corner cuts the edge and goes on down the wall in the same move
-                path.edge_cut(self._edge_moves(edge, None, place), place.shift - (place.blade if edge == EDGE_HIGH else 0), finish_feed, step.radius, self.peck_depth_mm)
+                path.edge_cut(self._edge_moves(edge, None, place), place.shift - (place.blade if edge == EDGE_HIGH else 0), finish_feed if step.finishing else feed, step.radius, self.peck_depth_mm)
             else:
                 path.plunge(step.z, step.radius, finish_feed if step.finishing else feed, None if step.finishing else self.peck_depth_mm)
-            if groove.through and abs(step.radius - self.bottom_radius_mm) <= GEOMETRY_TOLERANCE_MM:
+            if cuts_off and abs(step.radius - self.bottom_radius_mm) <= GEOMETRY_TOLERANCE_MM:
                 part_off = True
             if step.sweep_to is not None:
                 path.pass_along(step, finish_feed)
@@ -295,7 +296,7 @@ class GroovingBlock(Block):
         if any(point is not None for point in path.collisions):
             messages.insert(0, "grooving: the tool collides while cutting the groove; it is cut as asked, see the problem list")
         if part_edge_late:
-            messages.insert(0, "grooving: the groove goes to the axis, so the part is off before its (right) edge is cut; use the style 'Edges before full depth'")
+            messages.insert(0, "grooving: the groove cuts the part off, so the part is off before its (right) edge is cut; use the style 'Edges before full depth'")
         if place.solid:
             messages.insert(0, "grooving inside starts in solid material (there is no bore): drill and bore first unless the tool can cut at the centre")
         return BlockResult(tuple(path.operations), removed, tuple(messages))
@@ -304,19 +305,23 @@ class GroovingBlock(Block):
         """How the corner of the blade cuts an edge: all of it, or the part of this size (one of the first passes of a large edge)."""
         high = side == EDGE_HIGH
         kind, size = (self.right_edge_kind, self.right_edge_mm) if high else (self.left_edge_kind, self.left_edge_mm)
-        return edge_moves(kind, size_mm or size, high, place.surface, place.z_high if high else place.z_low, place.sign, place.clearance)
+        surface = place.high_surface if high else place.low_surface
+        return edge_moves(kind, size_mm or size, high, surface, place.z_high if high else place.z_low, place.sign, place.clearance)
 
     def _edge_regions(self, place: "_Place") -> list[Region]:
         """The material the chamfers or fillets take off the part (none for an edge that is off)."""
         regions = [
-            edge_region(self.right_edge_kind, self.right_edge_mm, True, place.surface, place.z_high, place.sign),
-            edge_region(self.left_edge_kind, self.left_edge_mm, False, place.surface, place.z_low, place.sign),
+            edge_region(self.right_edge_kind, self.right_edge_mm, True, place.high_surface, place.z_high, place.sign),
+            edge_region(self.left_edge_kind, self.left_edge_mm, False, place.low_surface, place.z_low, place.sign),
         ]
         return [region for region in regions if not region.is_empty]
 
     def _check_edges(self, place: "_Place") -> None:
-        depth = place.sign * (place.surface - self.bottom_radius_mm)
-        for label, kind, size in (("right", self.right_edge_kind, self.right_edge_mm), ("left", self.left_edge_kind, self.left_edge_mm)):
+        for label, kind, size, surface in (
+            ("right", self.right_edge_kind, self.right_edge_mm, place.high_surface),
+            ("left", self.left_edge_kind, self.left_edge_mm, place.low_surface),
+        ):
+            depth = place.sign * (surface - self.bottom_radius_mm)  # how deep the groove is at the wall of this edge
             if kind is not EdgeKind.NONE and size >= depth - GEOMETRY_TOLERANCE_MM:
                 raise BlockError(f"the {label} edge ({size:g} mm) is as large as the groove is deep ({depth:g} mm) or larger")
 
@@ -354,6 +359,8 @@ class GroovingBlock(Block):
         )).bounds or bounds
         surface = reach.max_x if sign > 0 else reach.min_x
         return _Place(
+            high_surface=_surface_at(context.residual, z_high, 1, sign, surface),
+            low_surface=_surface_at(context.residual, z_low, -1, sign, surface),
             sign=sign, clearance=clearance, blade=blade, shift=shift, z_high=z_high, z_low=z_low, surface=surface,
             outer=max(surface + sign * clearance, 0),  # no clearance below the axis in solid material
             solid=sign < 0 and surface <= GEOMETRY_TOLERANCE_MM,  # inside, but no bore: the tool starts in solid material
@@ -379,7 +386,7 @@ class GroovingBlock(Block):
             start_z=place.z_high, full_retract=self.peck_mode is GroovePeckMode.FULL_RETRACT,
         )
 
-    def _groove_input(self, place: "_Place", rough_bottom: float, finishing: bool) -> GrooveInput:
+    def _groove_input(self, place: "_Place", rough_bottom: float, finishing: bool, cuts_off: bool) -> GrooveInput:
         """What a style needs to decide the order and depth of the plunges."""
         allowance = self.finish_allowance_mm
         blade = place.blade
@@ -387,14 +394,17 @@ class GroovingBlock(Block):
         skin_low = allowance if allowance > 0 or self.left_edge_kind is EdgeKind.NONE else GROOVE_EDGE_SKIN_MM
         skin_high = allowance if allowance > 0 or self.right_edge_kind is EdgeKind.NONE else GROOVE_EDGE_SKIN_MM
         rough_low, rough_high = place.z_low + skin_low, place.z_high - skin_high
-        relief_low = relief_high = None
-        if rough_high - rough_low < blade:  # narrow groove: the blade fills it, inside the walls
-            if self.right_edge_kind is not EdgeKind.NONE:
-                relief_high, relief_low = rough_high, rough_high - blade  # the first plunges reach a little past the wall nearer the chuck: the wall of the part keeps its skin
+        if rough_high - rough_low < blade:  # narrow groove: the blade fills it, inside the walls (the skin is as thin as the room allows)
             rough_low = min(rough_low, place.z_high - blade)
             rough_high = rough_low + blade
-        edges = [size for kind, size in ((self.right_edge_kind, self.right_edge_mm), (self.left_edge_kind, self.left_edge_mm)) if kind is not EdgeKind.NONE]
-        relief = place.surface - place.sign * (max(edges) + GROOVE_EDGE_RELIEF_MM) if edges else None
+        ends = [  # the radius where each edge meets its wall
+            surface - place.sign * size
+            for kind, size, surface in (
+                (self.right_edge_kind, self.right_edge_mm, place.high_surface), (self.left_edge_kind, self.left_edge_mm, place.low_surface),
+            )
+            if kind is not EdgeKind.NONE
+        ]
+        relief = (min if place.sign > 0 else max)(ends) - place.sign * GROOVE_EDGE_RELIEF_MM if ends else None
         if relief is not None and place.sign * (relief - rough_bottom) <= GEOMETRY_TOLERANCE_MM:
             relief = None  # the groove is not deeper than the edge needs: no relief step
         return GrooveInput(
@@ -404,8 +414,8 @@ class GroovingBlock(Block):
             finish_stop_early_mm=max(GROOVE_FINISH_STOP_MIN_MM, GROOVE_FINISH_STOP_BLADE_FRACTION * blade),
             edge_high_mm=self.right_edge_mm if self.right_edge_kind is not EdgeKind.NONE else 0,
             edge_low_mm=self.left_edge_mm if self.left_edge_kind is not EdgeKind.NONE else 0,
-            relief_radius=relief, relief_low_z=relief_low, relief_high_z=relief_high,
-            through=place.sign > 0 and self.bottom_radius_mm <= GEOMETRY_TOLERANCE_MM,
+            relief_radius=relief,
+            through=cuts_off,
         )
 
     def _plunges(self, groove: GrooveInput) -> list:
@@ -424,6 +434,17 @@ class GroovingBlock(Block):
         return plunges
 
 
+def _surface_at(residual: Region, wall_z: float, outward: int, sign: int, otherwise: float) -> float:
+    """The radius of the surface at a wall of a groove, just outside the groove (`outward`: 1 towards the face, -1 towards the chuck;
+    `sign`: 1 an outer surface, -1 a bore). `otherwise` when there is no material beyond the wall."""
+    bounds = residual.bounds
+    near, far = sorted((wall_z, wall_z + outward * CUT_END_SNAP_MM))
+    strip = residual.intersection(Region.rectangle(bounds.min_x - 1, near, bounds.max_x + 1, far)).bounds
+    if strip is None:
+        return otherwise
+    return strip.max_x if sign > 0 else strip.min_x
+
+
 @dataclass(frozen=True)
 class _Place:
     """Where a grooving block works (worked out once from the part and the tool)."""
@@ -437,3 +458,5 @@ class _Place:
     surface: float  # the radius within reach of the tool where it starts to cut
     outer: float  # the clear radius: the surface plus the clearance
     solid: bool  # inside, but no bore
+    high_surface: float  # the radius of the surface at the wall nearer the face, where its edge lies
+    low_surface: float  # the same at the wall nearer the chuck

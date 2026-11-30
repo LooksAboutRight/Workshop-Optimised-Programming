@@ -2,6 +2,7 @@
 
 import math
 import unittest
+from dataclasses import replace
 
 from wop.core.blocks.base import BlockError
 from wop.core.blocks.groove_edges import EdgeKind, edge_moves, edge_pieces, edge_region
@@ -11,6 +12,8 @@ from wop.core.blocks.groove_style import (
 from wop.core.constants import GROOVE_EDGE_RELIEF_MM
 from wop.core.files.project_io import _block_from_data, _block_to_data
 from wop.core.geometry import ArcSegment, LineSegment, Point
+from wop.core.geometry.region import Region
+from wop.core.program_model.raw_part import RawPart
 from wop.core.program_model.operations import ArcMove, LinearMove, Rapid
 from wop.ui.block_forms import form_for
 from tests.test_blocks_grooving import block, context
@@ -150,6 +153,32 @@ class EdgeStyleTests(unittest.TestCase):
         floor = block(start_z_mm=-10, width_mm=3, bottom_radius_mm=10, right_edge_kind=EdgeKind.CHAMFER, right_edge_mm=1)
         self.assertFalse(any("part is off" in m for m in floor.generate(context()).messages))
 
+    def test_a_groove_into_a_bore_is_a_part_off_too(self):
+        bored = context(raw_part=RawPart("steel", 30, 60, inner_diameter_mm=16))
+        wide = dict(start_z_mm=-10, width_mm=6, bottom_radius_mm=7.5, right_edge_kind=EdgeKind.CHAMFER, right_edge_mm=1)
+        cuts = feeds(block(style="edges_first", **wide).generate(bored))
+        full = next(i for i, op in enumerate(cuts) if op.end.x == 7.5)
+        self.assertEqual((cuts[full - 1].end.x, cuts[full - 1].end.z), (14.0, -13))  # the first full depth follows the chamfer, down its wall
+        plain = feeds(block(style="standard", **wide).generate(bored))
+        self.assertEqual(next(op for op in plain if op.end.x == 7.5).end.z, -10.2 - 3)  # at the wall of the part, its skin left
+        self.assertTrue(any("part is off" in m for m in block(style="standard", **wide).generate(bored).messages))
+        shallow = block(style="standard", **{**wide, "bottom_radius_mm": 9}).generate(bored)  # the floor stays above the bore
+        self.assertFalse(any("part is off" in m for m in shallow.messages))
+
+    def test_each_edge_lies_on_the_surface_at_its_own_wall(self):
+        stock = context().residual
+        stepped = stock.difference(Region.rectangle(12, -10, 16, 1))  # in front of Z -10 the part is turned to radius 12
+        values = dict(start_z_mm=-10, width_mm=6, bottom_radius_mm=5, style="edges_first",
+                      right_edge_kind=EdgeKind.CHAMFER, right_edge_mm=1, left_edge_kind=EdgeKind.CHAMFER, left_edge_mm=1)
+        result = block(**values).generate(context(residual=stepped))
+        ends = [(op.end.x, op.end.z) for op in feeds(result)]
+        self.assertIn((11.0, -13), ends)  # the right corner at the wall (Z -10), 1 below the turned diameter
+        self.assertIn((14.0, -16), ends)  # the left corner at the wall (Z -16), 1 below the bar
+        self.assertEqual(ends[0][0], 11 - GROOVE_EDGE_RELIEF_MM)  # opened under the deeper of the two
+        self.assertAlmostEqual(stepped.difference(result.removed).area, stepped.area - result.removed.area, places=3)
+        outline = block(**values).target_outline(context(residual=stepped))
+        self.assertEqual((outline[0].start, outline[-1].end), (Point(12, -9), Point(15, -17)))
+
     def test_the_edge_style_is_the_standard_style_without_an_edge(self):
         plain = block(start_z_mm=-10, width_mm=3, bottom_radius_mm=0)
         first = block(start_z_mm=-10, width_mm=3, bottom_radius_mm=0, style="edges_first")
@@ -160,6 +189,33 @@ class EdgeStyleTests(unittest.TestCase):
         first_relief = next(op for op in feeds(wide.generate(context())))
         self.assertEqual(first_relief.end.z, -10 - 0.2 - 3)  # the roughing stays GROOVE_EDGE_SKIN_MM away from the wall of the part
         self.assertAlmostEqual(wide.generate(context()).removed.area, 6 * 15 + 0.5, places=1)  # but all of it is cut in the end
+
+    def test_a_groove_as_wide_as_the_blade_is_opened_chamfered_and_cut_to_the_bottom_once(self):
+        relief = 15 - 1 - GROOVE_EDGE_RELIEF_MM
+        for bottom in (0, 10):  # a cut-off, and a groove with a floor
+            result = self.through("edges_first", bottom_radius_mm=bottom, peck_depth_mm=4).generate(context())
+            cuts = feeds(result)
+            self.assertEqual((cuts[0].end.x, cuts[0].end.z), (relief, -13), bottom)
+            self.assertEqual((cuts[1].end.x, cuts[1].end.z), (14.0, -13), bottom)  # then the chamfer
+            down = [op.end.x for op in cuts[2:]]
+            self.assertEqual(down, sorted(down, reverse=True), bottom)  # then only deeper: no second run
+            self.assertEqual(down[-1], bottom)
+            for start, end in zip([relief] + down[:-1], down):  # the pecks are counted from where the first plunge ended
+                self.assertLessEqual(start - end, 4 + 1e-2, (bottom, down))
+            self.assertEqual(len(down), math.ceil((relief - bottom) / 4 - 1e-2), (bottom, down))
+            rapids = [op for op in result.operations if isinstance(op, Rapid) and op.end.x <= 15]
+            self.assertTrue(all(op.end.z >= -13 for op in rapids), bottom)  # never past the wall nearer the chuck
+            self.assertTrue(all(op.end.z >= -13 for op in cuts), bottom)
+
+    def test_the_edge_on_the_other_wall_of_a_narrow_groove_is_cut_before_the_cut_to_the_bottom(self):
+        groove = GrooveInput(
+            blade_mm=3, wall_low_z=-13, wall_high_z=-10, rough_low_z=-13, rough_high_z=-10, surface_radius=15, rough_bottom_radius=0,
+            final_radius=0, one_sided_mm=1, peck_depth_mm=None, finishing=False, finish_stop_early_mm=0.2, edge_high_mm=1, edge_low_mm=0.5,
+            relief_radius=13.5,
+        )
+        self.assertEqual(edges_first_plan(groove), [Plunge(-13, 13.5), EdgeCut(EDGE_LOW, 0.5), Plunge(-13, 0, edge=EDGE_HIGH)])
+        only_low = replace(groove, edge_high_mm=0)
+        self.assertEqual(edges_first_plan(only_low), [Plunge(-13, 13.5), Plunge(-13, 0, edge=EDGE_LOW)])
 
     def test_the_move_down_the_wall_after_the_corner_keeps_the_peck_depth(self):
         from wop.core.blocks.grooving import GroovePeckMode
@@ -187,7 +243,8 @@ class EdgeStyleTests(unittest.TestCase):
         self.assertEqual(edge_sizes(2.0, 1.0), [1.0, 2.0])
         big = self.through("edges_first", right_edge_mm=2.5, one_sided_cut_value=1.0)
         result = big.generate(context())
-        diagonals = [op for op in feeds(result) if abs(op.end.z + 13) < 1e-9 and op.end.x not in (0.0,) and 11 < op.end.x < 15]
+        opening = feeds(result)[0]  # the plunge that opens the groove for the edge
+        diagonals = [op for op in feeds(result)[1:] if abs(op.end.z + 13) < 1e-9 and op.end.x not in (0.0,) and opening.end.x < op.end.x < 15]
         self.assertEqual([round(op.end.x, 3) for op in diagonals], [round(15 - size, 3) for size in edge_sizes(2.5, 1.0)])
         self.assertAlmostEqual(result.removed.area - self.through("edges_first", right_edge_kind=EdgeKind.NONE).generate(context()).removed.area, 2.5 ** 2 / 2, places=1)
 

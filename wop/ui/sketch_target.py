@@ -27,6 +27,7 @@ class SketchTarget:
     locked_points: tuple[LockedPoint, ...] = ()  # what the program supplies: the user can dimension to it but not change it
     locked_lines: tuple[LockedLine, ...] = ()
     locked_arcs: tuple[LockedArc, ...] = ()
+    notes: tuple[str, ...] = ()  # what the user is told when the editor opens
 
 
 FREE_TARGET = SketchTarget(FREE, "Sketch editor (experimental)")

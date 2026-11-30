@@ -5,6 +5,7 @@ from pathlib import Path
 
 from wop.core.sketch.modes import TURNING, WORKHOLDING, contour_from_sketch, sketch_from_contour
 from wop.core.lathe.workholding import CHUCK_KIND, JAWS_KIND
+from wop.core.tooling.tool_reference import with_tip_at_origin
 from wop.ui.sketch_session import SketchSession
 
 from wop.ui.app_model import AppModel
@@ -28,7 +29,7 @@ class RealShapeTests(unittest.TestCase):
         for type_name, label in model.tool_type_choices():
             with self.subTest(label):
                 number = model.add_tool_of_type(type_name)
-                tool = model.program.tool(number)
+                tool = with_tip_at_origin(model.program.tool(number))  # the editor shows the touch-off point at the origin
                 session = SketchSession(target=model.tool_sketch_target(number))
                 self.assertEqual(session.problems, [])
                 back = session.result()

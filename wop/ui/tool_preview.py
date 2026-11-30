@@ -9,6 +9,7 @@ from html import escape
 
 from ..core.geometry import Point, segments_to_polyline
 from ..core.tooling.tool import Tool, ToolSegmentRole
+from ..core.tooling.tool_reference import with_tip_at_origin
 from . import ui_constants as ui
 from .theme import LIGHT_COLORS, ColorSet
 
@@ -21,7 +22,8 @@ TOOL_MIN_SPAN_MM = 1
 
 
 def tool_svg(tool: Tool, colors: ColorSet = LIGHT_COLORS) -> str:
-    """The tool as an SVG picture."""
+    """The tool as an SVG picture, moved so that its touch-off point is the origin (as the planner uses it)."""
+    tool = with_tip_at_origin(tool)
     drawn = [(piece.role, segments_to_polyline([piece.segment])) for piece in tool.shape.pieces]
     points = [p for _role, line in drawn for p in line] + [Point(0, 0)] + [point.position for point in tool.points]
     min_x, max_x = min(p.x for p in points), max(p.x for p in points)
@@ -49,7 +51,7 @@ def tool_svg(tool: Tool, colors: ColorSet = LIGHT_COLORS) -> str:
         parts.append(f'<polyline points="{coordinates}" fill="none" stroke="{color}" stroke-width="{TOOL_LINE_WIDTH_PX}"/>')
     tip_x, tip_y = px(Point(0, 0))
     parts.append(f'<circle cx="{tip_x:.2f}" cy="{tip_y:.2f}" r="{TOOL_TIP_RADIUS_PX}" fill="{colors.finding}"/>')
-    parts.append(  # the origin of the tool is its touch-off point (`Program.equipped_tool` puts the tool there)
+    parts.append(  # the origin: where the planner and the G-code take the tool to be
         f'<text x="{tip_x + TOOL_TIP_RADIUS_PX + 2:.2f}" y="{tip_y + ui.LABEL_FONT_PX:.2f}" font-size="{ui.LABEL_FONT_PX}" '
         f'fill="{colors.finding}">touch-off point</text>'
     )

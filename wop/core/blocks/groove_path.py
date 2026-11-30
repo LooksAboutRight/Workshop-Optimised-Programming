@@ -94,7 +94,7 @@ class GroovePath:
         lead = Point(moves.lead.x, moves.lead.z + z_offset)
         operations: list = [] if self.started else self._way_to_first_plunge(lead.z)
         operations.append(Rapid(Point(self.clear_x, lead.z)))
-        if abs(lead.x - self.clear_x) > GEOMETRY_TOLERANCE_MM:  # the lead is at the clear radius (the clearance is what it was started from)
+        if abs(lead.x - self.clear_x) > GEOMETRY_TOLERANCE_MM:  # the surface at this wall lies below the one the clear radius was made from
             operations.append(Rapid(lead))
         here = lead
         for piece in moves.pieces:
@@ -112,7 +112,8 @@ class GroovePath:
             here = end
         if depth_x is not None:
             z = here.z
-            levels = (pass_levels(here.x, depth_x, peck) if peck is not None else []) or [depth_x]  # the pecks of the form, counted from the end of the edge
+            opened = sweeper.air_line(here, Point(depth_x, z)).x  # where an earlier plunge ended, else the end of the edge
+            levels = (pass_levels(opened, depth_x, peck) if peck is not None else []) or [depth_x]  # the pecks of the form, counted from there
             for index, level in enumerate(levels):
                 target = Point(level, z)
                 _, collision = sweeper.follow_line(here, target)

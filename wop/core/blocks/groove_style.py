@@ -53,9 +53,7 @@ class GrooveInput:
     edge_high_mm: float = 0  # the size of the edge (chamfer or fillet) of the wall nearer the face; 0: none
     edge_low_mm: float = 0  # the same for the wall nearer the chuck
     relief_radius: float | None = None  # how deep the groove must be open when an edge is cut (None: no edge, or the groove is not deeper than that)
-    relief_low_z: float | None = None  # the walls for the plunges that only open the groove for an edge (None: the roughing walls); they may reach
-    relief_high_z: float | None = None  # past the wall nearer the chuck, so that the wall with the edge keeps its skin in a groove as wide as the blade
-    through: bool = False  # the groove goes to the axis: it cuts the part off, so its first full-depth plunge must be at the wall of the part
+    through: bool = False  # the groove cuts the part off (to the axis or into a bore): its first full-depth plunge must be at the wall of the part
 
 
 @dataclass(frozen=True)
@@ -92,8 +90,7 @@ class GrooveStyleError(ValueError):
 
 def check_plunges(groove: GrooveInput, plunges: list[Plunge | EdgeCut], style: str) -> None:
     """The contract of a grooving style: every plunge stays inside the groove. Raises GrooveStyleError with the reason."""
-    walls = [groove.wall_low_z, groove.rough_low_z] + ([] if groove.relief_low_z is None else [groove.relief_low_z])
-    low = min(walls) - GEOMETRY_TOLERANCE_MM
+    low = min(groove.wall_low_z, groove.rough_low_z) - GEOMETRY_TOLERANCE_MM
     high = max(groove.wall_high_z, groove.rough_high_z) - groove.blade_mm + GEOMETRY_TOLERANCE_MM
     deep_low, deep_high = sorted((groove.final_radius, groove.surface_radius))
     deep_low, deep_high = deep_low - GEOMETRY_TOLERANCE_MM, deep_high + GEOMETRY_TOLERANCE_MM
@@ -173,8 +170,8 @@ def wall_steps(groove: GrooveInput) -> list[Plunge | EdgeCut]:
 
 
 def _positions(groove: GrooveInput, low: float, high: float) -> list[float]:
-    """Where the blade plunges to roughen the groove between the walls `low` and `high`. A groove that goes to the axis cuts the part off,
-    so its first plunge is at the wall of the part, or the part comes off too long."""
+    """Where the blade plunges to roughen the groove between the walls `low` and `high`. The first plunge of a part-off is at the wall of
+    the part, or the part comes off too long."""
     return rough_plunges(low, high, groove.blade_mm, groove.one_sided_mm, wall_first=groove.through)
 
 
@@ -200,17 +197,34 @@ def layers_plan(groove: GrooveInput) -> list[Plunge | EdgeCut]:
     return [Plunge(z, level) for level in levels for z in positions] + wall_steps(groove)
 
 
+def _one_cut_to_the_bottom(groove: GrooveInput) -> list[Plunge | EdgeCut]:
+    """The edges of a groove as wide as the blade: the move down the wall of an edge is the cut to the bottom, so there is only one such
+    move. It belongs to the last edge: the one nearer the face (the part of a cut-off) when it has one, so an edge on the other wall is cut
+    before it."""
+    steps: list[Plunge | EdgeCut] = [
+        EdgeCut(side, part)
+        for side in (EDGE_LOW, EDGE_HIGH) if _edge_size(groove, side) > 0
+        for part in edge_sizes(_edge_size(groove, side), groove.one_sided_mm)
+    ]
+    side = steps[-1].side
+    steps[-1] = Plunge(_wall_tip(groove, side), groove.rough_bottom_radius, edge=side)
+    return steps
+
+
 def edges_first_plan(groove: GrooveInput) -> list[Plunge | EdgeCut]:
-    """Opens the groove only as deep as the edges need (their size plus the relief of the preferences), leaving a thin skin on the wall of
-    an edge, then cuts every edge in one move with its wall: the corner comes down the chamfer or the fillet and goes on down the wall.
-    A groove that goes to the axis cuts the part off with the wall of the part first, so the part is still held when its edge is cut and
-    comes off at its length. The rest of the groove follows. Without an edge (or with an edge as deep as the groove) it is the standard style."""
+    """Opens the groove only as deep as the edges need (their size plus the relief of the preferences), then cuts every edge in one move
+    with its wall: the corner comes down the chamfer or the fillet and goes on down the wall. A wall with an edge keeps a thin skin for
+    that move where the groove is wider than the blade; in a groove as wide as the blade (without a bottom allowance) that move is the
+    rest of the groove. A part-off cuts the wall of the part first, so the part is still held when its edge is cut and comes off at its
+    length. The rest of the groove follows. Without an edge (or with an edge as deep as the groove) it is
+    the standard style."""
     relief = groove.relief_radius
     if relief is None or not (groove.edge_high_mm > 0 or groove.edge_low_mm > 0):
         return standard_plan(groove)
-    low = groove.rough_low_z if groove.relief_low_z is None else groove.relief_low_z
-    high = groove.rough_high_z if groove.relief_high_z is None else groove.relief_high_z
-    steps: list[Plunge | EdgeCut] = [Plunge(z, relief) for z in _positions(groove, low, high)]
+    steps: list[Plunge | EdgeCut] = [Plunge(z, relief) for z in _positions(groove, groove.rough_low_z, groove.rough_high_z)]
+    as_wide_as_the_blade = abs(groove.wall_high_z - groove.wall_low_z - groove.blade_mm) <= GEOMETRY_TOLERANCE_MM
+    if as_wide_as_the_blade and abs(groove.rough_bottom_radius - groove.final_radius) <= GEOMETRY_TOLERANCE_MM:
+        return steps + _one_cut_to_the_bottom(groove)
     walls = wall_steps(groove)
     part_wall = next((i for i, step in enumerate(walls) if isinstance(step, Plunge) and step.edge == EDGE_HIGH), None)
     if groove.through and part_wall is not None:  # the wall of the part first: its edge and the cut-off in one move

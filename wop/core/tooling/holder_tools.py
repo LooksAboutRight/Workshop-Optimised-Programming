@@ -1,7 +1,8 @@
 """Shapes of turning tools with an ISO holder (rectangular shank, ISO 5608) and of boring bars (ISO 6261).
 
-Coordinates as everywhere in a tool shape: the programmed point (tip) is at (0, 0), X is the radial direction, Z the
-axial one, the chuck is towards -Z. A right hand outside tool lies at +Z behind its tip and its shank runs away from the
+Coordinates as everywhere in a tool shape: X is the radial direction, Z the axial one, the chuck is towards -Z. These
+shapes are built with the sharp corner of the insert at (0, 0); the programmed point is the touch-off point, which the
+tool is moved to wherever it is used or shown (`tool_reference`). A right hand outside tool lies at +Z behind its tip and its shank runs away from the
 axis (+X); a left hand tool is mirrored in Z; a boring bar is mirrored in X (its body is towards the axis) and its shank
 runs along +Z.
 

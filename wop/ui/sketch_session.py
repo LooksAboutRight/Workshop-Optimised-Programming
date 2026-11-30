@@ -55,9 +55,9 @@ class SketchSession(SketchSteppingMixin, SketchRelationsMixin, SketchModifyMixin
         if sketch is None and self.target.contour is not None:
             sketch = sketch_from_contour(self.target.contour)
         self.sketch = sketch or Sketch()
-        self.notes: list[str] = []  # what was lost when the locked things moved (dimensions removed): shown to the user as a warning
+        self.notes: list[str] = list(self.target.notes)  # shown to the user: what changed when the editor opened (dimensions removed ...)
         if self.target.locked_points or self.sketch.locked_points:
-            self.notes = sync_locked(self.sketch, self.target.locked_points, self.target.locked_lines, self.target.locked_arcs)
+            self.notes += sync_locked(self.sketch, self.target.locked_points, self.target.locked_lines, self.target.locked_arcs)
         self.step: int | None = None  # stepping through a path: the current piece (index in the walk), None: everything is shown
         self._walk_cache: tuple[tuple, list[int], str, dict[int, bool]] | None = None
         self.tool = TOOL_SELECT

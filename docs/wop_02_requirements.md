@@ -29,6 +29,9 @@ Rules for this list:
 | B2 | Block types facing, turning, threading | One block of each type generates G-code and reloads equal. | Done |
 | B3 | Block types boring, grooving, drilling | Each type has an example that generates G-code and passes the reach check. | Done |
 | B20 | A groove wall can have a chamfer or a fillet on its edge, also for a cut-off | A cut-off with a chamfer on the part: the groove is opened to the edge size, then the edge and the wall of the part are cut in one move, the part comes off at its length; a large edge is cut in passes (`tests/test_groove_edges.py`). | Done, not tried on a machine |
+| B30 | A chamfered cut in a groove as wide as the blade | Style Edges before full depth: a plunge at the groove under the edge, then the edge and one pecked move to the bottom; no move past a wall and no second run (`tests/test_groove_edges.py`). | Done, not tried on a machine |
+| B31 | A groove into a bore that lets the part come off is a part-off | The first full-depth cut is at the wall of the part; Edges before full depth cuts the edge of the part in that move; the other styles say the edge comes after (`tests/test_groove_edges.py`). | Done, not tried on a machine |
+| B32 | A groove edge lies on the surface at its own wall | With a smaller diameter at one wall than elsewhere under the tool, that edge starts at the smaller diameter (`tests/test_groove_edges.py`). | Done, not tried on a machine |
 | B12 | Custom path block (path drawn in the sketch editor) | A path with rapids, feed lines and an arc is planned, drawn, checked and written (`tests/test_custom_path.py`, `tests/test_sketch_path.py`). | Done, not tried |
 | B13 | Machine function block (follows the functions of the post) | A function the post lacks is not offered; a block whose function is missing is left out at export with the reason. | Done |
 | B8 | Hand-written G-code block | - | Removed (a post function does it, B13) |
@@ -161,6 +164,7 @@ Rules for this list:
 | T17 | Named toolboxes in the tool library | A toolbox keeps its numbers; two entries with one number are refused. | Done |
 | T18 | A new project has no tools, or the default toolbox | A block without a tool is reported, not planned. | Done |
 | T19 | Changing the toolbox of a project | `tests/test_toolbox_project.py`, `tests/test_toolboxes_window.py` | Done |
+| T20 | The Tools view and the sketch editor show a tool at its touch-off point | A tool made from a holder code is drawn with that point at the origin, in the picture and in the editor; OK in the editor leaves the planned tool as it was (`tests/test_touch_off_shown.py`). | Done, not tried |
 | T13 | Touch-off reference point of a tool | The named point replaces the computed one. | Done |
 | T14 | Finishing path offset by the nose radius | A CNMG tool on a cylinder, a stepped shaft, a slope, an arc and a taper leaves nothing uncut. | Partly: grooving corner choice open |
 | T15 | Tool offset number | 5 on T2 gives `G43 H5` after `T2 M6`. | Done, not run on a machine |

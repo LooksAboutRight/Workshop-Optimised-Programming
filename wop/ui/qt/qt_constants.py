@@ -79,7 +79,7 @@ FLOW_COLLISION_NOTE = "Collision, see messages"
 SPIN_MIN_WIDTH_PX = 90
 TOOL_SHAPE_HINT = (
     "Orange: cutting edges (may touch the material). Everything else must never touch it. "
-    "Named points show with their name. The shape must be closed. The tip (touch-off point) is the origin."
+    "Named points show with their name. The shape must be closed. The origin is the touch-off point: it is found from the cutting edges, or is the point named tip."
 )
 
 WORKHOLDING_SHAPE_HINT = (

@@ -13,7 +13,7 @@ from ...core.program_model.stock import stock_region
 from ...core.sketch.model import Sketch
 from ...core.sketch.modes import PATH, RAW_PART, TOOL, TURNING, WORKHOLDING, contour_from_sketch
 from ...core.sketch.sketch_io import sketch_from_dict
-from ...core.tooling.tool_shape import shape_to_definition
+from ...core.tooling.tool_shape import TouchedOffTool, at_touch_off, shape_to_definition
 from ...core.program_model.units import XInputMode
 from ...core.lathe.workholding import library_find
 from ..app_constants import DEFAULT_STOCK_INSIDE_MM
@@ -22,6 +22,18 @@ from ..sketch_target import SketchTarget
 from .helpers import ModelError
 
 TOOL_SKETCH_ID = "tool_shape"
+
+
+def _moved_notes(touched: TouchedOffTool) -> tuple[str, ...]:
+    """What the sketch editor says when it shows a tool moved to its touch-off point."""
+    if not touched.moved:
+        return ()
+    notes = ["The shape is shown with its touch-off point at the origin; OK keeps it there."]
+    if touched.revalued:
+        notes.append(f"Dimensions from the origin or the axis that took a new value: {touched.revalued}")
+    if touched.removed:
+        notes.append(f"Relations to the origin or the axis that no longer held and were removed: {touched.removed}")
+    return tuple(notes)
 
 
 class SketchTargetsMixin:
@@ -74,9 +86,14 @@ class SketchTargetsMixin:
             tool = self.program.tool(number)
         except ValueError as error:
             raise ModelError(str(error)) from error
-        contour = build_contour(TOOL_SKETCH_ID, tool.name, shape_to_definition(tool.shape, tool.points))
-        contour = replace(contour, sketch=tool.sketch)
-        return SketchTarget(TOOL, f"Shape of T{number} {tool.name}", contour, TOOL_POINT_KINDS, 1, lambda c: self.set_tool_shape(number, c))
+        touched = at_touch_off(tool)  # the editor shows the touch-off point at its origin
+        shown = touched.tool
+        contour = build_contour(TOOL_SKETCH_ID, shown.name, shape_to_definition(shown.shape, shown.points))
+        contour = replace(contour, sketch=shown.sketch)
+        return SketchTarget(
+            TOOL, f"Shape of T{number} {tool.name}", contour, TOOL_POINT_KINDS, 1, lambda c: self.set_tool_shape(number, c),
+            notes=_moved_notes(touched),
+        )
 
     def workholding_sketch_target(self, name: str) -> SketchTarget:
         item = library_find(self.workholding_library, name)
