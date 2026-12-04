@@ -28,3 +28,4 @@ POINT_TOLERANCE = 1e-6  # two points closer than this (mm) are the same point
 SAME_DECIMALS = 6  # decimals when two outlines are compared piece by piece
 MIRROR_KINDS = ("symmetric", "symmetric_axis_z", "symmetric_axis_x")  # the relations that make a mirror point
 PARALLEL_SINE = 0.035  # two lines whose directions differ by less than this (sine, about 2 degrees) count as parallel
+TABLE_DIMENSION_GAP = 0.12  # between the stacked Z dimensions of a sketch from the points table, as a share of the size of the part

@@ -100,6 +100,7 @@ Rules for this list:
 | C9 | Contours are entries in the flow list | `tests/test_contour_selection.py`, `tests/test_qt_real.py` | Done |
 | C14 | Deleting a used contour offers three choices | Abort, delete with the blocks, or keep the blocks without a contour. | Done |
 | C16 | A contour typed as points (X, Z, R or C per corner) | Add block > Contour from points and Edit as points...; the rows round-trip through the sketch; points pasted as text are read; an inch window shows inches (`tests/test_points_profile.py`). | Done, not tried |
+| C17 | A sketch from the points table is fully defined | Relations, diameters for X and lengths from Z0; no relation repeats another and solving moves nothing (`tests/test_points_profile.py`). | Done, not tried |
 | C10 | A block without a valid contour is left out | The export marks the program incomplete (DO NOT RUN). | Done |
 | C8 | Crossings are checked | A crossing is reported with element numbers and cannot be used (`tests/test_sketch_modes.py`). | Done |
 | C2 | Corner with a tangent radius by coordinates or intersection | Both inputs give the same contour. | Done |

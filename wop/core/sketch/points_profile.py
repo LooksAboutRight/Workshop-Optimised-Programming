@@ -1,7 +1,7 @@
 """A contour typed as points (requirement C16): one row per corner, X and Z, with a radius (R) or a chamfer (C) at the corner.
 
 `sketch_from_rows` draws the rows as a sketch: straight lines from point to point, the corners rounded or cut by the sketch's own fillet
-and chamfer, so the sketch editor can still change it. `rows_from_sketch` reads such a sketch back into rows: a fillet or chamfer keeps
+and chamfer, so the sketch editor can still change it, and dimensions it fully (`points_dimensions.py`). `rows_from_sketch` reads such a sketch back into rows: a fillet or chamfer keeps
 its sharp corner in the sketch (`CornerLink`), so a radius comes back as R and a chamfer as C on the row of its corner. An outline with
 an arc that is not the radius of a corner cannot be written as rows. `parse_profile_text` reads points as text: one point
 per line, `X Z [R<radius> | C<chamfer>]`, X a diameter, commas allowed, `;`, `#` or `(` start a comment.
@@ -20,6 +20,7 @@ from ..geometry import Point
 from .corners import chamfer_corner, fillet_corner
 from .loops import find_chains
 from .model import Sketch, SketchArc, SketchError
+from .points_dimensions import dimension_table_sketch
 
 MIN_ROWS = 2
 TEXT_DECIMALS = 4
@@ -64,7 +65,7 @@ def check_rows(rows: list[ProfileRow] | tuple[ProfileRow, ...]) -> None:
 
 
 def sketch_from_rows(rows: list[ProfileRow] | tuple[ProfileRow, ...]) -> Sketch:
-    """The rows drawn as a sketch: lines from point to point, then the corners rounded (R) or cut (C)."""
+    """The rows drawn as a sketch: lines from point to point, then the corners rounded (R) or cut (C), fully dimensioned."""
     check_rows(rows)
     sketch = Sketch()
     ids = [sketch.add_point(row.x, row.z) for row in rows]
@@ -78,6 +79,7 @@ def sketch_from_rows(rows: list[ProfileRow] | tuple[ProfileRow, ...]) -> Sketch:
                 chamfer_corner(sketch, point_id, row.size_mm)
         except (SketchError, ValueError) as error:
             raise ProfileError(f"point {index + 1}: the {'radius' if row.corner is CornerKind.FILLET else 'chamfer'} does not fit ({error})", index) from None
+    dimension_table_sketch(sketch, ids)
     return sketch
 
 

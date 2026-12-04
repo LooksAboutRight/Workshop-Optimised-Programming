@@ -14,6 +14,7 @@ from wop.core.geometry import ArcSegment, LineSegment, Point
 from wop.core.sketch.corners import fillet_corner
 from wop.core.sketch.model import Sketch
 from wop.core.sketch.modes import TURNING, contour_from_sketch
+from wop.core.sketch.solver import analyse, solve
 from wop.core.sketch.points_profile import (
     ProfileError,
     ProfileRow,
@@ -127,6 +128,41 @@ except ImportError:
 
 
 @unittest.skipUnless(HAVE_REAL_QT, "needs the real PySide6")
+class FullyDefinedTests(unittest.TestCase):
+    """A sketch from the table is fully defined, with diameters for X and Z from Z0 (C17)."""
+
+    SHAPES = {
+        "shaft": SHAFT,
+        "taper and groove": [ProfileRow(0, 0), ProfileRow(10, 0), ProfileRow(12, -10), ProfileRow(12, -20), ProfileRow(8, -20),
+                             ProfileRow(8, -24), ProfileRow(12, -24), ProfileRow(12, -30, CornerKind.FILLET, 1), ProfileRow(15, -40)],
+        "away from the origin": [ProfileRow(5, 3), ProfileRow(10, -2), ProfileRow(10, -9), ProfileRow(14, -15)],
+    }
+
+    def test_every_shape_is_fully_defined_without_repeats_and_solves_without_moving(self):
+        for name, rows in self.SHAPES.items():
+            with self.subTest(name):
+                sketch = sketch_from_rows(rows)
+                analysis = analyse(sketch)
+                self.assertEqual((analysis.free_directions, analysis.dependent), (0, False))
+                before = {i: (p.x, p.z) for i, p in sketch.points.items()}
+                self.assertTrue(solve(sketch).converged)
+                for point_id, point in sketch.points.items():
+                    self.assertAlmostEqual(point.x, before[point_id][0], places=6)
+                    self.assertAlmostEqual(point.z, before[point_id][1], places=6)
+
+    def test_x_is_dimensioned_as_a_diameter_and_z_from_z0(self):
+        sketch = sketch_from_rows([ProfileRow(0, 0), ProfileRow(10, 0), ProfileRow(10, -30), ProfileRow(17.5, -30), ProfileRow(17.5, -50)])
+        values = {kind: sorted(c.values[0] for c in sketch.constraints.values() if c.kind == kind) for kind in ("distance_x", "distance_z")}
+        self.assertEqual(values, {"distance_x": [20, 35], "distance_z": [30, 50]})
+
+    def test_changing_a_diameter_moves_the_whole_surface(self):
+        sketch = sketch_from_rows([ProfileRow(0, 0), ProfileRow(10, 0), ProfileRow(10, -30, CornerKind.FILLET, 2), ProfileRow(17.5, -30)])
+        diameter = next(i for i, c in sketch.constraints.items() if c.kind == "distance_x" and c.values == (20,))
+        sketch.set_values(diameter, (24,))
+        self.assertTrue(solve(sketch).converged)
+        self.assertEqual([round(row.x, 6) for row in rows_from_sketch(sketch)], [0, 12, 12, 17.5])
+
+
 class DialogTests(unittest.TestCase):
     def setUp(self):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
