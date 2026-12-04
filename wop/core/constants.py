@@ -59,6 +59,7 @@ POWER_EFFICIENCY = 0.8  # share of the spindle power that reaches the cutting ed
 DXF_MIN_LINE_LENGTH_MM = 0.01  # shorter lines are ignored
 # Facing runs past the centre (or the bore of a tube) by this many nose radii, so no pip is left.
 FACING_OVERTRAVEL_NOSE_FACTOR = 2
+FACING_TARGET_Z_MM = -1  # the target Z (the finished face) of a new facing block
 # The finishing allowance of a turning block follows the nose radius of the tool until the user types a value (GUESSED, to review).
 TURNING_FINISH_ALLOWANCE_NOSE_FACTOR = 0.5
 COMPENSATION_LEAD_MARGIN_MM = 1  # lead-in and lead-out of a compensated finishing pass: the nose radius plus this

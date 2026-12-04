@@ -134,6 +134,7 @@ CONVENTIONS = (
     Convention("EXAMPLE_FINISH_ALLOWANCE_MM", NEW_BLOCKS, "finishing allowance of a new block (a turning block with a nose radius overrides it, see the factor below)", NON_NEGATIVE),
     Convention("TURNING_FINISH_ALLOWANCE_NOSE_FACTOR", NEW_BLOCKS, "finishing allowance of a turning block = this x the nose radius, until typed", NON_NEGATIVE),
     Convention("FACING_OVERTRAVEL_NOSE_FACTOR", NEW_BLOCKS, "facing runs past the centre (or bore) by this many nose radii", NON_NEGATIVE),
+    Convention("FACING_TARGET_Z_MM", NEW_BLOCKS, "target Z of a new facing block (the finished face)", ANY_NUMBER),
     # --- tool paths ---
     Convention("COMPENSATION_LEAD_MARGIN_MM", TOOLPATHS, "lead-in and lead-out of a finishing pass with cutter compensation: the nose radius plus this", NON_NEGATIVE),
     # --- grooving ---

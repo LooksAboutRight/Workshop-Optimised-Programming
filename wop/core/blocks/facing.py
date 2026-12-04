@@ -16,6 +16,7 @@ from ..constants import (
     EXAMPLE_DEPTH_OF_CUT_MM,
     EXAMPLE_FEED_MM_PER_REV,
     FACING_OVERTRAVEL_NOSE_FACTOR,
+    FACING_TARGET_Z_MM,
     GEOMETRY_TOLERANCE_MM,
 )
 from ..geometry import LineSegment, Point, Segment
@@ -66,7 +67,7 @@ class FacingBlock(Block):
     def example(cls, block_id: str, tool_number: int, spindle: SpindleSetting) -> "FacingBlock":
         return cls(
             block_id=block_id, name="Facing", tool_number=tool_number, spindle=spindle,
-            target_z_mm=-1, feed_mm_per_rev=EXAMPLE_FEED_MM_PER_REV,
+            target_z_mm=FACING_TARGET_Z_MM, feed_mm_per_rev=EXAMPLE_FEED_MM_PER_REV,
             depth_of_cut_mm=EXAMPLE_DEPTH_OF_CUT_MM,
         )
 
