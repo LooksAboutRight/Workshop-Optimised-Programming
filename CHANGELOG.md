@@ -11,7 +11,11 @@ At a release, `Unreleased` becomes the new version heading with its date.
 ## [Unreleased]
 
 ### Added
-- Postprocessors: a thread can be written pass by pass with moves synchronised with the spindle (`threading_style = synced_passes`, G33 in LinuxCNC: new concept `[thread_move]`, token `<lead>`). The picture and the checks now follow the passes of G76.
+- Threading: tapered threads, and the pipe threads BSPT (R, Rc) and NPT. The LinuxCNC post still writes G76 for a straight thread and writes a tapered one as G33 passes by itself. A LinuxCNC post you copied earlier needs `[thread_move]` for this (see the shipped post).
+- Threading: a menu of standard threads beside the thread field (metric coarse and fine, trapezoidal, UNC, UNF, BSPT, NPT).
+- Threading: the crest diameter at the end Z (X2) of a tapered thread is shown and can be typed instead of the taper.
+- Threading: an empty thread depth is worked out from the thread form, with a correction for a partial-profile insert (new setting Insert profile of a threading tool).
+- Postprocessors: moves synchronised with the spindle for threads (new concept `[thread_move]`, token `<lead>`, G33 in LinuxCNC; `threading_style = synced_passes` writes every thread that way). The picture and the checks now follow the passes of G76.
 - The target Z of a new facing block is a preference (FACING_TARGET_Z_MM).
 - Contour from points: Add block > Contour from points... types a turning contour as a table of corners (X, Z, a radius or chamfer), or pastes them as text; the sketch it makes is fully dimensioned (X as diameters, Z from Z0); Edit as points... on a contour changes it the same way (this replaces relations and dimensions added in the sketch editor).
 - Zoom without a mouse wheel: Ctrl+Up zooms in and Ctrl+Down zooms out in the sketch editor, the 2D picture and the 3D view.
@@ -22,6 +26,9 @@ At a release, `Unreleased` becomes the new version heading with its date.
 - Window unit: File > Preferences > Program > DISPLAY_UNITS shows lengths, feeds and sketch dimensions in inches or millimetres (after a restart), whatever the unit of the machine. Messages and summaries follow it. A spindle speed field names its unit (RPM, m/min, or ft/min in inch). ISO tool sizes, the values in Preferences and the taper rise per 100 mm stay metric.
 - G-code in inches: an imperial machine writes `G20`, lengths and feeds in inches and constant surface speed in feet per minute (new post token `<units code>`, post settings `decimals_inch` and `feed_decimals_inch`).
 ### Changed
+- A thread block for a machine without spindle-synchronised moves is left out of the G-code, with the reason (before: only a message).
+- Threading: material beyond the crest is now a warning and the thread is written (before: the block was left out).
+- Threading: the metric thread depth uses the exact ISO fractions (a change below 0.0001 mm).
 - The collision check is much faster on long arcs of large radius (a slightly crowned part: from about 100 s to under 1 s).
 - A new project now has the front of the raw part at Z2 (before: 0) and a new facing block faces to Z0 (before: -1): 2 mm of stock in front of the finished face. The safe Z and tool change Z of a new project move to Z12 with it. Both are in File > Preferences; saved projects do not change.
 - Sketch editor: the selection box that adds to the selection is now Ctrl + drag with the right button (before: Ctrl + drag with the left button, which now moves the picture). Ctrl + click still adds or removes one thing, now when the button is released.

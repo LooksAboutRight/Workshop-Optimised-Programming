@@ -439,7 +439,7 @@ class FilesTests(unittest.TestCase):
         default = parse_post(base + "[tool_change]\nM0\n", "default")
         mine = parse_post(base, "mine", default)
         self.assertEqual(mine.features, frozenset({Feature.THREAD_CYCLE, Feature.TOOL_CHANGE}))  # the default post has it
-        every = base + ALL_FEATURES + "[tool_change]\nT\n"
+        every = base + ALL_FEATURES + "[tool_change]\nT\n[thread_move]\nG33\n"  # a tapered thread needs the moves of the passes
         self.assertEqual(parse_post(every, "x").features, frozenset(Feature))
 
     def test_a_concept_the_post_does_not_have_comes_from_the_default_post(self):

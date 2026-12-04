@@ -87,10 +87,13 @@ class QtMenuTests(unittest.TestCase):
         self.assertIsInstance(line, QLineEdit)
         self.assertTrue(line.actions(), "the drop-down arrow")
         menu = line.findChild(QMenu)
-        fine = next(action.menu() for action in menu.actions() if action.text().startswith("Metric fine"))
-        m24 = next(action.menu() for action in fine.actions() if action.text() == "M24")
+        def submenu(start: str) -> QMenu:  # found by its title: PySide 6.11 drops a menu read through action.menu()
+            return next(m for m in menu.findChildren(QMenu) if m.title().startswith(start))
+
+        self.assertTrue(submenu("Metric fine").actions())
+        m24 = submenu("M24")
         self.assertEqual([a.text() for a in m24.actions()], ["M24x2", "M24x1.5", "M24x1"])
-        npt = next(action.menu() for action in menu.actions() if action.text().startswith("NPT"))
+        npt = submenu("NPT")
         edited = []
         panel.edited.connect(lambda spec, value: edited.append((spec.path, value)))
         next(a for a in npt.actions() if a.text() == "1/2-14 NPT").trigger()

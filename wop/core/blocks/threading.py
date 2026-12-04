@@ -253,7 +253,7 @@ class ThreadingBlock(Block):
 
     def tip_radius_of(self, tool: Tool | None) -> float | None:
         """The tip radius when the auto depth is corrected for it: no typed depth, the box ticked and a partial-profile
-        threading tool; else None (a typed depth is cut as typed, as in the big-blue Turning panel)."""
+        threading tool; else None (a typed depth is cut as typed, as drawn)."""
         if tool is None or not self.tip_correction or self.thread_depth_mm is not None:
             return None
         try:
@@ -266,7 +266,7 @@ class ThreadingBlock(Block):
 
     def depth(self, tool: Tool | None = None) -> float:
         """The radial depth that is cut: as typed; auto, the full-profile depth plus the tip correction of a partial-profile
-        tool (`thread_form.tip_correction`, the arithmetic of the big-blue Turning panel)."""
+        tool (`thread_form.tip_correction`)."""
         base = self.full_profile_depth()
         tip = self.tip_radius_of(tool)
         correction = None if tip is None else tip_correction(self.thread_form, self.pitch_mm, self.side is TurningSide.OUTSIDE, tip)
@@ -279,26 +279,26 @@ class ThreadingBlock(Block):
             return {"thread_depth_mm": f"Cut as typed. {clear}"}
         base = self.full_profile_depth()
         if tool is None:
-            return {"thread_depth_mm": f"Auto: {base:.4f} from the thread form and the pitch. Type a depth to cut it as written."}
+            return {"thread_depth_mm": f"Auto: {base:.4f} mm from the thread form and the pitch. Type a depth to cut it as written."}
         try:
             definition = definition_of(tool)
         except ToolError:
             definition = None
         if getattr(definition, "profile", None) is not ThreadProfile.PARTIAL:
-            return {"thread_depth_mm": f"Auto: {base:.4f} for T{tool.number} (full profile). Type a depth to cut it as written."}
+            return {"thread_depth_mm": f"Auto: {base:.4f} mm for T{tool.number} (full profile). Type a depth to cut it as written."}
         tip = definition.nose_radius_mm
         if not self.tip_correction:
-            return {"thread_depth_mm": f"Auto: {base:.4f} as for a full profile; T{tool.number} is partial profile (tip R{tip:g}): tick the box "
+            return {"thread_depth_mm": f"Auto: {base:.4f} mm as for a full profile; T{tool.number} is partial profile (tip radius {tip:g} mm): tick the box "
                                        "below to correct the depth for it."}
         correction = tip_correction(self.thread_form, self.pitch_mm, self.side is TurningSide.OUTSIDE, tip)
         if correction is None:
-            return {"thread_depth_mm": f"Auto: {base:.4f} (no tip correction for a {self.thread_form.value} thread)."}
-        return {"thread_depth_mm": f"Auto: {base + correction:.4f} = full profile {base:.4f} {'+' if correction >= 0 else '-'} "
-                                   f"{abs(correction):.4f} for the tip of T{tool.number} (partial profile, R{tip:g}). Type a depth to cut it as written."}
+            return {"thread_depth_mm": f"Auto: {base:.4f} mm (no tip correction for a {self.thread_form.value} thread)."}
+        return {"thread_depth_mm": f"Auto: {base + correction:.4f} mm = full profile {base:.4f} mm {'+' if correction >= 0 else '-'} "
+                                   f"{abs(correction):.4f} mm for the tip of T{tool.number} (partial profile, tip radius {tip:g} mm). Type a depth to cut it as written."}
 
     def form_tool_placeholders(self, tool: Tool | None) -> dict[str, str]:
         """The empty depth field shows the auto depth that is cut with the chosen tool."""
-        return {"thread_depth_mm": f"auto {self.depth(tool):.4f}"}
+        return {"thread_depth_mm": f"auto {self.depth(tool):.4f} mm"}
 
     def _depth_messages(self, tool: Tool | None) -> tuple[str, ...]:
         """What the depth was worked out from, when a partial-profile tool changes it."""
@@ -309,9 +309,9 @@ class ThreadingBlock(Block):
         correction = tip_correction(self.thread_form, self.pitch_mm, outside, tip)
         if correction is None:
             return (f"threading: partial-profile tool T{tool.number}: no tip correction for a {self.thread_form.value} thread; "
-                    f"depth {self.full_profile_depth():.4f} as for a full profile",)
-        return (f"threading: partial-profile tool T{tool.number} (tip R{tip:g}): depth {self.depth(tool):.4f} = full profile "
-                f"{self.full_profile_depth():.4f} {'+' if correction >= 0 else '-'} {abs(correction):.4f} for the tip "
+                    f"depth {self.full_profile_depth():.4f} mm as for a full profile",)
+        return (f"threading: partial-profile tool T{tool.number} (tip radius {tip:g} mm): depth {self.depth(tool):.4f} mm = full profile "
+                f"{self.full_profile_depth():.4f} mm {'+' if correction >= 0 else '-'} {abs(correction):.4f} mm for the tip "
                 f"({self.thread_form.value}); gauge the first one and trim on the wear offset",)
 
     def target_outline(self, context: BlockContext) -> tuple[Segment, ...]:
@@ -370,7 +370,7 @@ class ThreadingBlock(Block):
             return crest_at(z) + sign * THREAD_CREST_TOLERANCE_MM
 
         outer = (lambda _z: top) if sign > 0 else (lambda _z: 0.0)
-        crest_warnings: tuple[str, ...] = ()  # a warning only (the user's decision, 2026-11-18): the thread is written anyway
+        crest_warnings: tuple[str, ...] = ()  # a warning only: the thread is written anyway, as drawn
         if not residual.intersection(self._between(z_end, z_start, beyond, outer)).is_empty:
             if self.crest_slope:
                 crest_warnings = (f"threading: WARNING: there is material beyond the crest, turn or bore the cone first (diameter "

@@ -43,6 +43,7 @@ class Feature(Enum):
     COOLANT_MIST = "mist coolant"
     TOOL_CHANGE = "tool change"
     THREAD_CYCLE = "thread cycle"
+    TAPERED_THREAD = "tapered threads"  # a thread cycle cannot follow a cone: the post must write the moves of the passes
     PROGRAM_STOP = "program stop"
     OPTIONAL_STOP = "optional stop"
     DWELL = "dwell"
@@ -63,6 +64,7 @@ class PostInfo:
 class PostSettings:
     x_mode: XInputMode  # G-code mode of the whole program (B11)
     unit: UnitSystem = UnitSystem.METRIC  # the unit of the numbers in the G-code (the unit of the machine); the program itself is in mm
+    spindle_sync: bool = True  # the machine has spindle-synchronised moves; without them no thread is written, as cycle or as passes
 
 
 def function_feature(kind: MachineFunctionKind) -> Feature | None:

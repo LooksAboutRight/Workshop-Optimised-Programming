@@ -9,7 +9,7 @@ The designation gives the major diameter and the pitch; the profile rules give t
 - Tapered pipe threads, 1 in 16 on the diameter: BSPT (ISO 7-1, R outside / Rc inside, 55 degree Whitworth form, depth
   0.640327 x pitch) and NPT (ASME B1.20.1, 60 degrees, depth 0.8 x pitch). The crest diameter is the one at the reference
   plane, which is the Start Z of the block: the pipe end (small end) of an outside thread, the face of an inside one; the
-  cone grows into the part outside and shrinks inside. The rows and formulas are those of the big-blue lathe's Turning panel.
+  cone grows into the part outside and shrinks inside. The rows and formulas are in the constants (GUESS).
 - Tolerance classes (6g, 6H) are NOT applied; two fit allowances in constants (`THREAD_EXTERNAL_CREST_ALLOWANCE_MM`,
   `THREAD_INTERNAL_BORE_ALLOWANCE_MM`, both 0) shift the crest diameter for everyone.
 The names for the user: major diameter (nominal size), pitch diameter, minor diameter (root of a bolt thread, bore of
@@ -130,7 +130,7 @@ class ThreadSpec:
         return THREAD_WHITWORTH_FLANK_HALF_ANGLE_DEG if self.family == BSPT else THREAD_FLANK_HALF_ANGLE_DEG
 
     def _pipe_values(self, outside: bool) -> ThreadValues:
-        """A pipe thread at its reference plane (the pipe end outside, the face inside), as the Turning panel works it out."""
+        """A pipe thread at its reference plane (the pipe end outside, the face inside)."""
         pitch = self.pitch_mm
         if self.family == BSPT:
             _size, _tpi, gauge_diameter, gauge_length, useful_outside, useful_inside = self.pipe_row

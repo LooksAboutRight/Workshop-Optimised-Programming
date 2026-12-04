@@ -39,7 +39,7 @@ from .base import PostError, PostInfo, Postprocessor, PostSettings
 from .concepts import CONCEPTS
 from .context import BlockInfo, PostContext
 from .numbers import NumberFormat, format_number
-from .post_constants import INCHES_PER_FOOT, M_PER_MIN_TO_MM_PER_MIN, MAX_SPINDLE_RAMP_STEPS, SEPARATOR_PLACEHOLDER
+from .post_constants import TAPERED_THREAD_NEEDS_PASSES, INCHES_PER_FOOT, M_PER_MIN_TO_MM_PER_MIN, MAX_SPINDLE_RAMP_STEPS, SEPARATOR_PLACEHOLDER
 from .post_definition import BoundOptional, Line, PostDefinition, replace_pairs
 from .template import Literal
 from .tokens import DIMENSION_LENGTH, DIMENSION_SURFACE_SPEED, BoundToken, dimension_of
@@ -386,11 +386,10 @@ class TemplatePost(Postprocessor):
     def thread(self, operation: ThreadOperation) -> list[str]:
         scope = {"op": operation, "start_x": operation.start_x, "start_z": operation.start_z}
         style = self.definition.settings.threading_style
-        if operation.crest_slope and style in ("cycle", "two_block"):
-            raise PostError(
-                f"{self._where('thread_cycle')}: a tapered thread cannot be written as a thread cycle (a cycle such as G76 cuts "
-                "straight threads only); use a post with threading_style = synced_passes"
-            )
+        if operation.crest_slope and style in ("cycle", "two_block"):  # the cycle where it can, passes where it must
+            if self.definition.lines_for("thread_move") is None:
+                raise PostError(f"{self._where('thread_cycle')}: {TAPERED_THREAD_NEEDS_PASSES}")
+            style = "synced_passes"
         if style == "cycle":
             lines = self.render_concept("thread_cycle", scope)
         elif style == "two_block":

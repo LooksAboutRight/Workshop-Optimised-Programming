@@ -28,7 +28,7 @@ The machines are on the left. The one that the project uses is marked \emph{(in 
 \item[\field{Spindle power}] In kW. The power check compares the power a cut needs with this value.
 \item[\field{X max velocity} and \field{Z max velocity}] The fastest feed move of each axis, in mm/min. If a feed per revolution at the chosen speed is faster than an axis can go, the messages say so.
 \item[\field{Constant surface speed}] Tick it if the controller can keep the cutting speed constant (G96 on LinuxCNC). If it is off and a block asks for constant surface speed, the messages say so.
-\item[\field{Spindle synchronised moves}] Tick it if the controller can move in step with the spindle. Threading needs it.
+\item[\field{Spindle synchronised moves}] Tick it if the controller can move in step with the spindle. Threading needs it: without it no thread is written into the G-code.
 \item[\field{Postprocessor}] The postprocessor that writes the G-code for this machine (Chapter~\ref{ch:posts}).
 \item[\field{Tool change position, X radius} and \field{Z}] Where the tool is changed, in the coordinates of the part. If you leave them empty, the position of the Setup is used.
 \item[\field{Tool change in machine coordinates, X radius} and \field{Z}] A fixed place of the tool change in machine coordinates. If you set it, the postprocessor first moves there with a machine-coordinate move (\file{G53} for LinuxCNC) before every tool change, whatever the work offset is. If you leave it empty, no such move is written.

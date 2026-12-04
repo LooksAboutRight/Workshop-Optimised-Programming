@@ -1,5 +1,5 @@
 """Tapered threads (requirement B3): the pipe thread designations (BSPT R / Rc, NPT), the cone of the threading block and
-its passes. The numbers of the designations are those of the big-blue lathe's Turning panel (thread_data.py), which were
+its passes. The numbers of the designations are those of the contributor's thread tables, which the contributor says were
 checked there against ISO 7-1 and ASME B1.20.1."""
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ def designated(text: str, side: TurningSide = TurningSide.OUTSIDE) -> ThreadingB
 
 
 class PipeDesignationTests(unittest.TestCase):
-    def test_bspt_r_half_inch_as_the_turning_panel(self):
+    def test_bspt_r_half_inch_from_the_table(self):
         spec = parse_designation("R 1/2")
         self.assertEqual((spec.designation, spec.family), ("R 1/2", BSPT))
         outside, inside = spec.values_for(True), spec.values_for(False)
@@ -114,11 +114,38 @@ class TaperedBlockTests(unittest.TestCase):
         text = generate_gcode(plan, post, PostSettings(XInputMode.DIAMETER)).text
         self.assertIn("Z-13.2 K1.815171", text)  # the full depth ends on the end Z of the standard, the lead along the cone
 
-    def test_a_g76_post_refuses_a_tapered_thread(self):
-        plan = plan_program(self.program(designated("R 1/2")))
-        with self.assertRaises(PostError) as caught:
-            generate_gcode(plan, shipped_post(), PostSettings(XInputMode.DIAMETER))
-        self.assertIn("synced_passes", str(caught.exception))
+    def test_the_linuxcnc_post_writes_g76_for_a_straight_thread_and_g33_for_a_tapered_one(self):
+        straight = generate_gcode(plan_program(self.program(thread())), shipped_post(), PostSettings(XInputMode.DIAMETER))
+        self.assertIn("G76", straight.text)
+        self.assertNotIn("G33", straight.text)
+        tapered = generate_gcode(plan_program(self.program(designated("R 1/2"))), shipped_post(), PostSettings(XInputMode.DIAMETER))
+        self.assertIn("G33", tapered.text)
+        self.assertNotIn("G76", tapered.text)
+        self.assertTrue(tapered.complete)
+
+    def test_a_post_without_thread_moves_leaves_a_tapered_thread_out(self):
+        engine = shipped_post()
+        templates = {name: lines for name, lines in engine.definition.templates.items() if name != "thread_move"}
+        post = type(engine)(replace(engine.definition, templates=templates))
+        result = generate_gcode(plan_program(self.program(designated("R 1/2"))), post, PostSettings(XInputMode.DIAMETER))
+        self.assertFalse(result.complete)
+        self.assertEqual([issue.remedy for issue in result.issues], [None])
+        self.assertIn("[thread_move]", result.issues[0].message)
+        self.assertFalse([line for line in result.text.splitlines() if line.startswith(("G33", "G76"))])
+        operation = next(op for op in plan_program(self.program(designated("R 1/2"))).operations if isinstance(op, ThreadOperation))
+        with self.assertRaises(PostError):  # the writer itself also refuses, should it be asked
+            post.thread(operation)
+
+    def test_a_machine_without_spindle_synchronised_moves_gets_no_thread_at_all(self):
+        for block in (thread(), designated("R 1/2")):
+            for style in ("cycle", "synced_passes", "passes"):
+                with self.subTest(block=block.designation or "straight", style=style):
+                    engine = shipped_post()
+                    post = type(engine)(replace(engine.definition, settings=replace(engine.definition.settings, threading_style=style)))
+                    result = generate_gcode(plan_program(self.program(block)), post, PostSettings(XInputMode.DIAMETER, spindle_sync=False))
+                    self.assertFalse(result.complete)
+                    self.assertIn("no spindle-synchronised moves", result.issues[0].message)
+                    self.assertFalse([line for line in result.text.splitlines() if " G33" in line or " G76" in line or line.startswith(("G33", "G76"))])
 
     def test_material_beyond_the_cone_is_a_warning_with_both_diameters_and_the_thread_is_written(self):
         plan = plan_program(self.program(designated("R 1/2"), raw=RawPart("steel", 22, 60)))

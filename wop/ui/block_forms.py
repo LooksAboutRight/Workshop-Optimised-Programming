@@ -20,7 +20,7 @@ from ..core.constants import NO_TOOL_NUMBER
 from ..core.contour import NO_CONTOUR
 from ..core.program_model.units import XInputMode
 from ..core.program_model.operations import SpindleMode
-from .display_units import length_scale, shown_unit
+from .display_units import length_scale, shown_text, shown_unit
 from .ui_constants import RPM_UNIT, SURFACE_SPEED_UNIT
 
 HIDDEN_FIELDS = ("block_id", "comment", "angle_deg", "cutting")  # angle_deg: the line step form of W8 handles it; cutting: a checkbox of the tool shape editor
@@ -36,6 +36,7 @@ UNIT_SUFFIXES = (
 )
 RADIUS_SUFFIX = "radius_mm"
 TRUE_RADIUS_FIELDS = ("radius_mm", "nose_radius_mm")  # a size, not a position: never shown as a diameter
+METRIC_FIELDS = ("taper_per_100_mm",)  # a ratio (mm per 100 mm): the same number whatever the unit of the window
 TAPER_FIELDS = ("taper_deg",)  # an included angle, shown in degrees or as the rise of the diameter per 100 mm (its own button)
 TAPER_RISE_LENGTH_MM = 100
 TAPER_RISE_CHOICE = "rise per 100 mm"  # the preference TAPER_INPUT that shows the rise first
@@ -256,7 +257,7 @@ def _float_spec(name: str, optional: bool, path: tuple[str, ...], label: str, la
     elif name == POINT_Z:
         label, unit = label_prefix + "Z", "mm"
     kind = FieldKind.OPTIONAL_FLOAT if optional else FieldKind.FLOAT
-    return FieldSpec(path, label, kind, unit, is_radius=is_radius, is_taper=name in TAPER_FIELDS, note=FIELD_NOTES.get(name, ""))
+    return FieldSpec(path, label, kind, unit, is_radius=is_radius, is_taper=name in TAPER_FIELDS, metric=name in METRIC_FIELDS, note=FIELD_NOTES.get(name, ""))
 
 
 def _typed_spec(name: str, hint: Any, optional: bool, path: tuple[str, ...], label: str, label_prefix: str) -> FieldSpec | None:
@@ -402,11 +403,11 @@ def form_for(obj: Any, context: FormContext = FormContext()) -> list[FieldSpec]:
     tool_notes = getattr(obj, "form_tool_notes", None)  # notes that depend on the chosen tool (the depth a threading tool cuts)
     if callable(tool_notes):
         tool = next((t for t in context.tool_objects if t.number == getattr(obj, "tool_number", None)), None)
-        texts = tool_notes(tool)
+        texts = {name: shown_text(text) for name, text in tool_notes(tool).items()}
         specs = [dataclasses.replace(s, note=texts[s.path[0]]) if len(s.path) == 1 and s.path[0] in texts else s for s in specs]
         hints = getattr(obj, "form_tool_placeholders", None)  # the grey text of an empty field (the auto depth with this tool)
         if callable(hints):
-            texts = hints(tool)
+            texts = {name: shown_text(text) for name, text in hints(tool).items()}
             specs = [dataclasses.replace(s, placeholder=texts[s.path[0]]) if len(s.path) == 1 and s.path[0] in texts else s for s in specs]
     labels = getattr(obj, "form_labels", None)  # an object may word a label differently from other blocks: name -> text
     if callable(labels):

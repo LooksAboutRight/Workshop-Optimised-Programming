@@ -43,6 +43,7 @@ from .context import PostContext
 from .variables import VariableError, check_values
 from .post_constants import (
     ARC_AS_LINES_DEVIATION_MM,
+    TAPERED_THREAD_NEEDS_PASSES,
     M_PER_MIN_TO_MM_PER_MIN,
 )
 
@@ -196,14 +197,31 @@ def _function_call_issues(operation: FunctionCall, index: int, label: str, info:
     return []
 
 
+def _thread_issues(operation: ThreadOperation, index: int, label: str, info: PostInfo) -> list[Issue]:
+    if Feature.THREAD_CYCLE not in info.supported:
+        return [Issue(index, f"{label}: {info.name} has no thread cycle", None)]
+    if operation.crest_slope and Feature.TAPERED_THREAD not in info.supported:
+        return [Issue(index, f"{label}: {info.name} cannot write a tapered thread: {TAPERED_THREAD_NEEDS_PASSES}", None)]
+    return []
+
+
+def _no_sync_issues(plan: ProgramPlan) -> list[Issue]:
+    """A thread needs moves synchronised with the spindle, as a cycle or as passes: a machine without them gets neither."""
+    return [
+        Issue(index, f"{_block_label(plan, index)}: the machine has no spindle-synchronised moves, so no thread can be cut", None)
+        for index, block_plan in enumerate(plan.blocks)
+        if any(isinstance(operation, ThreadOperation) for operation in block_plan.operations)
+    ]
+
+
 def _operation_issues(operation: Operation, plan: ProgramPlan, index: int, label: str, info: PostInfo) -> list[Issue]:
     """What the controller cannot do for one operation (an arc is left to `_arc_issue`: one report for the block)."""
     if isinstance(operation, SetSpindle):
         return _spindle_issues(operation, plan, index, label, info)
     if isinstance(operation, SetCoolant):
         return _coolant_issues(operation, index, label, info)
-    if isinstance(operation, ThreadOperation) and Feature.THREAD_CYCLE not in info.supported:
-        return [Issue(index, f"{label}: {info.name} has no thread cycle", None)]
+    if isinstance(operation, ThreadOperation):
+        return _thread_issues(operation, index, label, info)
     if isinstance(operation, ToolChange) and Feature.TOOL_CHANGE not in info.supported:
         return [Issue(index, f"{label}: {info.name} has no tool change", None)]
     if isinstance(operation, MachineFunction):
@@ -235,6 +253,8 @@ def find_issues(plan: ProgramPlan, info: PostInfo, settings: PostSettings) -> li
                     issues.append(issue)
             else:
                 issues += _operation_issues(operation, plan, index, label, info)
+    if not settings.spindle_sync:
+        issues += _no_sync_issues(plan)
     return issues
 
 

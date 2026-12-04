@@ -190,7 +190,7 @@ GROOVE_TOOL_HOLDER_LENGTH_MM = 20
 # --- threading (ISO metric 60 degree thread) ---
 # ISO 68-1 basic profile of the metric 60 degree thread: depth = factor * pitch (outside 17/24 of the sharp V, inside 5/8). Fixed: they follow from the geometry.
 THREAD_SHARP_HEIGHT_60 = 1 / (2 * math.tan(math.radians(30)))  # H of a 60 degree thread, a multiple of the pitch (0.866025)
-THREAD_DEPTH_FACTOR_EXTERNAL = 17 / 24 * THREAD_SHARP_HEIGHT_60  # ISO 68-1 h3 = 17H/24 = 0.613434 P (exact, as the Turning panel)
+THREAD_DEPTH_FACTOR_EXTERNAL = 17 / 24 * THREAD_SHARP_HEIGHT_60  # ISO 68-1 h3 = 17H/24 = 0.613434 P
 THREAD_DEPTH_FACTOR_INTERNAL = 5 / 8 * THREAD_SHARP_HEIGHT_60  # ISO 68-1 H1 = 5H/8 = 0.541266 P
 THREAD_FLANK_HALF_ANGLE_DEG = 30
 THREAD_COMPOUND_ANGLE_LIMIT_DEG = 90  # the angle must be below this
@@ -205,7 +205,7 @@ THREAD_FLANK_MISMATCH_DEG = 1  # the block tells when the tool flank and the thr
 NUMBERED_SCREW_BASE_IN = 0.06  # machine screw size N: diameter = base + step * N inches
 NUMBERED_SCREW_STEP_IN = 0.013
 THREAD_SIZE_MATCH_TOLERANCE_IN = 0.0005  # a size matches a table entry within this
-METRIC_THREADS = (  # ISO 261 / ISO 262: (major diameter mm, coarse pitch, (fine pitches ...)), from the big-blue Turning panel's thread_data.py
+METRIC_THREADS = (  # ISO 261 / ISO 262: (major diameter mm, coarse pitch, (fine pitches ...)), GUESS: taken from the contributor's table, not checked against the standard
     (1, 0.25, (0.2,)), (1.1, 0.25, (0.2,)), (1.2, 0.25, (0.2,)), (1.4, 0.3, (0.2,)), (1.6, 0.35, (0.2,)),
     (1.8, 0.35, (0.2,)), (2, 0.4, (0.25,)), (2.2, 0.45, (0.25,)), (2.5, 0.45, (0.35,)), (3, 0.5, (0.35,)),
     (3.5, 0.6, (0.35,)), (4, 0.7, (0.5,)), (4.5, 0.75, (0.5,)), (5, 0.8, (0.5,)), (6, 1, (0.75, 0.5)),
@@ -237,8 +237,8 @@ TRAPEZOIDAL_THREADS = (  # GUESS: ISO 2904 preferred pitch per diameter (major d
     (70, 10), (75, 10), (80, 10),
 )
 # Thread forms: the depth of a full-profile insert and the root radius it has; a partial-profile insert with tip radius r
-# goes deeper by (root radius - r) x (1 / sin(angle / 2) - 1). The rows and fractions are those of the big-blue Turning
-# panel's thread_data.py (checked there on the machine against gauges). (form name, included angle in degrees, depth
+# goes deeper by (root radius - r) x (1 / sin(angle / 2) - 1). The rows and fractions are GUESS: taken from the
+# contributor's tables, not checked here. (form name, included angle in degrees, depth
 # outside, depth inside, root radius outside, root radius inside), the last four as multiples of the sharp-V height H.
 THREAD_SETBACK_55 = 1 / math.sin(math.radians(27.5)) - 1  # how far a tip radius sits back from the apex of a 55 degree V, per mm
 THREAD_FORMS = (
@@ -543,8 +543,8 @@ CLAMP_PLANE_POINT = "clamping plane"  # the named point of a drawn raw part: whe
 ATTACH_MM = 0.01  # the material a finishing pass leaves standing in a corner is grown by this to meet the part again (the cut leaves a gap of the snap distance)
 ARC_CHECK_SAGITTA_MM = 0.001  # the check follows an arc as straight chords this close to it (they get the exact swept-area test)
 ARC_CHECK_MIN_RADIUS_MM = 20.0  # ... when its radius is at least this; a smaller arc is followed in steps (below about this the chords are slower than the steps)
-# Tapered pipe threads. The rows and formulas are those of the big-blue lathe's Turning panel (thread_data.py, checked there
-# against the standards: the fitting allowance in turns against the gauge length, the gauge diameters of R against the G sizes).
+# Tapered pipe threads (ISO 7-1, ASME B1.20.1). GUESS: the rows and formulas are taken from the contributor's tables, not
+# checked against the standards here.
 THREAD_PIPE_TAPER = 1 / 16  # both standards: 1 in 16 on the DIAMETER
 THREAD_WHITWORTH_FLANK_HALF_ANGLE_DEG = 27.5  # BSPT (ISO 7-1): the 55 degree Whitworth form
 THREAD_WHITWORTH_DEPTH_FACTOR = 2 / 3 / (2 * math.tan(math.radians(THREAD_WHITWORTH_FLANK_HALF_ANGLE_DEG)))  # 2H/3 (BS 84): 0.640327 x pitch, both sides

@@ -1,6 +1,6 @@
-"""The thread depth for a partial-profile insert (the user's decision, 2026-11-18: from the tool data).
+"""The thread depth for a partial-profile insert, from the tool data.
 
-The reference depths were printed by the big-blue Turning panel's `thread_data.thread_depth(pitch, form, internal,
+The reference depths were printed by the contributor's own thread panel, `thread_data.thread_depth(pitch, form, internal,
 insert_r)`, whose arithmetic was checked on the machine against gauges (insert_r 0 = full form there)."""
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ def thread_tool(profile: ThreadProfile, tip: float, number: int = 1):
 
 class PanelArithmeticTests(unittest.TestCase):
     def test_the_depths_of_the_turning_panel(self):
-        cases = (  # (form, pitch, outside, tip radius or None for full profile, depth of the Turning panel)
+        cases = (  # (form, pitch, outside, tip radius or None for full profile, depth of the contributor's panel)
             (ThreadForm.ISO, 3, True, 0.2, 2.073317),  # its worked example: M24 x 3 with a 0.2 partial-profile insert
             (ThreadForm.ISO, 3, True, None, 1.840304),
             (ThreadForm.ISO, 1, True, 0.2, 0.557772),  # below about 1.4 mm pitch a 0.2 tip is blunter: shallower
@@ -90,12 +90,12 @@ class BlockDepthTests(unittest.TestCase):
         m24 = replace(blank, designation="M24x3").with_derived_fields(blank)
         self.assertIsNone(m24.thread_depth_mm)
         partial, full = thread_tool(ThreadProfile.PARTIAL, 0.2), thread_tool(ThreadProfile.FULL, 0.2)
-        self.assertEqual(m24.form_tool_placeholders(partial), {"thread_depth_mm": "auto 2.0733"})
-        self.assertEqual(m24.form_tool_placeholders(full), {"thread_depth_mm": "auto 1.8403"})
-        self.assertIn("1.8403 + 0.2330", m24.form_tool_notes(partial)["thread_depth_mm"])
-        self.assertEqual(replace(m24, tip_correction=False).form_tool_placeholders(partial), {"thread_depth_mm": "auto 1.8403"})
+        self.assertEqual(m24.form_tool_placeholders(partial), {"thread_depth_mm": "auto 2.0733 mm"})
+        self.assertEqual(m24.form_tool_placeholders(full), {"thread_depth_mm": "auto 1.8403 mm"})
+        self.assertIn("1.8403 mm + 0.2330", m24.form_tool_notes(partial)["thread_depth_mm"])
+        self.assertEqual(replace(m24, tip_correction=False).form_tool_placeholders(partial), {"thread_depth_mm": "auto 1.8403 mm"})
         spec = next(s for s in form_for(m24, FormContext(tool_objects=(partial,))) if s.path == ("thread_depth_mm",))
-        self.assertEqual(spec.placeholder, "auto 2.0733")
+        self.assertEqual(spec.placeholder, "auto 2.0733 mm")
         self.assertEqual(spec.label, "Thread depth")
 
     def test_a_tool_without_a_definition_is_taken_as_full_profile(self):
@@ -122,7 +122,7 @@ class BlockDepthTests(unittest.TestCase):
         self.assertAlmostEqual(thread_op.depth_mm, 2.073317, places=6)
         note = next(m for m in result.messages if "partial-profile" in m)
         self.assertIn("T1", note)
-        self.assertIn("2.0733 = full profile 1.8403 + 0.2330", note)
+        self.assertIn("2.0733 mm = full profile 1.8403 mm + 0.2330", note)
         text = generate_gcode(plan_program(prog), shipped_post(), PostSettings(XInputMode.RADIUS)).text
         self.assertIn(" K2.073 ", text)  # the shipped post writes K to 3 decimals
 
@@ -157,7 +157,7 @@ class DepthFieldTests(unittest.TestCase):
         line = panel._widgets[("thread_depth_mm",)]
         self.assertIsInstance(line, QLineEdit)
         self.assertEqual(line.text(), "")
-        self.assertEqual(line.placeholderText(), "auto 2.0733")
+        self.assertEqual(line.placeholderText(), "auto 2.0733 mm")
         panel.hide()
         panel.deleteLater()
 

@@ -28,6 +28,8 @@ EXAMPLE_TIME_FORMAT = "%H:%M"
 # The modal groups every post file knows (`[modal_groups]`): (name, meaning, modal). The names cannot be changed; the user types the
 # codes of each group, and may add groups of their own. Codes of one modal group cancel each other; `changed` compares inside the group.
 # A group that is not modal is never suppressed by `changed`.
+TAPERED_THREAD_NEEDS_PASSES = "a thread cycle (such as G76) cannot cut a tapered thread, and the post has no [thread_move] to write it pass by pass"
+
 FIXED_MODAL_GROUPS = (
     ("motion", "straight moves, arcs, threading and the cycles (LinuxCNC group 1)", True),
     ("plane", "working plane: G17 G18 G19", True),

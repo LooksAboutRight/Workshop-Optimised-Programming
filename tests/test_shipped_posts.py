@@ -47,7 +47,7 @@ class LibraryTests(unittest.TestCase):
     def test_capabilities_are_as_before(self):
         posts = load_post_library().posts
         self.assertEqual(posts["linuxcnc"].features, frozenset(Feature))
-        self.assertEqual(reference_definition("fanuc").features, frozenset(Feature))
+        self.assertEqual(reference_definition("fanuc").features, frozenset(Feature) - {Feature.TAPERED_THREAD})  # a two-block cycle, no [thread_move]
         self.assertNotIn(Feature.CONSTANT_SURFACE_SPEED, posts["generic"].features)
         self.assertNotIn(Feature.DIAMETER_MODE, posts["generic"].features)
         self.assertNotIn(Feature.ARCS_IN_DIAMETER_MODE, posts["generic"].features)

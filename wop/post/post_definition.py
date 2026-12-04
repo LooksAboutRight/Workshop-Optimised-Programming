@@ -163,8 +163,10 @@ class PostDefinition:
     def features(self) -> frozenset[Feature]:
         """What the controller can do, worked out from the post: a function is there when its code is in the code table (an empty
         code is not written to the file), a tool change when the post has the template for it (its own or the default post's), diameters and arcs in diameter mode from the two settings. A thread can always be written (as a cycle or as
-        passes, see `threading_style`)."""
+        passes, see `threading_style`); a tapered one needs the passes: the style says so, or the post has [thread_move]."""
         found = {Feature.THREAD_CYCLE}
+        if self.settings.threading_style in ("passes", "synced_passes") or self.lines_for("thread_move") is not None:
+            found.add(Feature.TAPERED_THREAD)
         for feature, name in CODE_FEATURES:
             if name in self.codes:
                 found.add(feature)

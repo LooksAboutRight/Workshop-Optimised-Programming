@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from wop.adapters.machine_files import load_machine  # noqa: E402
 from wop.core.constants import DEFAULT_POSTPROCESSOR_ID  # noqa: E402
-from wop.core.lathe.machine import MachineError  # noqa: E402
+from wop.core.lathe.machine import Capability, MachineError  # noqa: E402
 from wop.core.lathe.machine_check import check_against_machine  # noqa: E402
 from wop.core.material import MaterialLibrary  # noqa: E402
 from wop.core.lathe.power import estimate_power  # noqa: E402
@@ -89,7 +89,8 @@ def main(argv: list[str]) -> int:
         print(f"post: {problem}")
     post = TemplatePost(definition)
     machine = project.machine
-    settings = PostSettings(project.settings.x_mode, machine.unit_system if machine else UnitSystem.METRIC)
+    spindle_sync = machine is None or Capability.SPINDLE_SYNC in machine.capabilities
+    settings = PostSettings(project.settings.x_mode, machine.unit_system if machine else UnitSystem.METRIC, spindle_sync)
     context = make_context(program, plan, project.settings.title, machine.name if machine else "", datetime.now(),
                            machine=machine, work_offset=project.settings.work_offset)
     first = generate_gcode(plan, post, settings, context=context)

@@ -1,7 +1,6 @@
 """Thread forms: the depth of a thread for a full-profile insert, and the correction for a partial-profile insert.
 
-The arithmetic is that of the big-blue lathe's Turning panel (`thread_data.thread_depth`), checked there on the machine
-against gauges. A full-profile insert has the form's own root radius r_std. A partial-profile insert with tip radius r sits
+GUESS: the arithmetic is the contributor's (checked on their lathe against gauges, they say; not checked here). A full-profile insert has the form's own root radius r_std. A partial-profile insert with tip radius r sits
 back from its own virtual apex by r x k, k = 1 / sin(angle / 2) - 1, and it is that apex which must land on the thread's
 apex for the flanks (and so the pitch diameter) to come out right. So it goes deeper by
 
