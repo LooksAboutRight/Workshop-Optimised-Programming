@@ -1,5 +1,5 @@
-"""Relations an imported STEP part gets by itself (the user, 2026-11-23: "fix the step file import with automatic constraints"):
-horizontal, vertical, tangent and on the axis, so a dimension keeps the shape (`wop/core/sketch/auto_relations.py`)."""
+"""Relations an imported STEP part gets by itself: horizontal, vertical, tangent and on the axis, so a dimension keeps the
+shape (`wop/core/sketch/auto_relations.py`)."""
 
 import unittest
 from pathlib import Path

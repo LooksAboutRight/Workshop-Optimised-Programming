@@ -1,12 +1,11 @@
-"""Relations an imported shape (STEP part, DXF drawing) gets by itself (the user, 2026-11-23: "fix the step file import with automatic constraints"; "add it to dxf too"), as a CAD
-program adds them: so a dimension or a drag keeps the shape. An imported sketch had no relation at all: a dimension tipped the diameters and
-faces and broke the fillets.
+"""Relations an imported shape (STEP part, DXF drawing) gets by itself, as a CAD program adds them, so a dimension or a drag keeps the
+shape. Without any, a dimension would tip the diameters and faces and break the fillets.
 
 - a line along Z (a diameter) is horizontal, a line across (a face) vertical, within `AUTO_STRAIGHT_MM` over its length;
 - a point on the centre line lies on the spindle axis (a line on the axis gets that for both ends instead of horizontal), and a point at Z0
   on it is held at the origin (straight above it), so a dimension does not slide the whole part along Z;
 - where a line and an arc, or two arcs, meet with the same direction (within `AUTO_TANGENT_SINE`), they are tangent.
-The axis and origin relations only for a turning contour (`turning`). Nothing is dimensioned (the user, 2026-11-23: "leave it as relations only").
+The axis and origin relations only for a turning contour (`turning`). Nothing is dimensioned.
 """
 
 from __future__ import annotations
