@@ -1,4 +1,4 @@
-"""STEP import of turned parts (requirement C17): the Part 21 reader, B-splines and the turned outline."""
+"""STEP import of turned parts (requirements C19, C20): the Part 21 reader, B-splines and the turned outline."""
 
 import math
 import os

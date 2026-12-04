@@ -64,6 +64,7 @@ Draw the half section of the piece, as for a turning contour: X is the radius an
 \item \textbf{A hollow piece} (a tube, a ring, a casting with a bore) is one closed loop that stays above the axis. If a loop touches the axis, WOP treats it as a solid piece.
 \item \textbf{The clamping plane.} One point must have the name \emph{Clamping plane}. It marks where the jaws begin; only its Z matters. It must lie inside the length of the piece. Use the button with this name in the section \emph{Mark} of the sketch editor (Section~\ref{sec:sketch:names}). A thin green dashed line across Z shows the plane in the drawing.
 \item The outline must not cross or touch itself.
+\item If you have the raw part as a STEP file, you can import it instead of drawing it (Section~\ref{sec:sketch:step}).
 \end{itemize}
 
 Draw the \emph{whole} piece, also the part that is inside the jaws. Only the part outside the jaws is material for the blocks. The text under the drawing says what is still wrong, and the \button{OK} button stays off until the sketch follows the rules.

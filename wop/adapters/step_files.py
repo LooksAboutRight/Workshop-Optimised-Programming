@@ -1,4 +1,4 @@
-"""Read the solid of a STEP file into faces for the turned-profile import (requirement C17), without a CAD library.
+"""Read the solid of a STEP file into faces for the turned-profile import (requirement C19), without a CAD library.
 
 The text is split by `step_part21.py`; here the B-rep is followed: MANIFOLD_SOLID_BREP -> CLOSED_SHELL ->
 ADVANCED_FACE (its surface and its edges). Every surface type that a turned part uses (plane, cylinder, cone, torus,

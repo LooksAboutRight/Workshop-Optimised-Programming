@@ -11,6 +11,8 @@ At a release, `Unreleased` becomes the new version heading with its date.
 ## [Unreleased]
 
 ### Added
+- Sketch editor: Import also reads a 3D part saved as a STEP file: in a turning contour the outside or a bore, in a drawn raw part the whole half section.
+- Sketch editor: an imported STEP part or DXF drawing gets its relations by itself (horizontal, vertical, tangent, on the axis, origin).
 - Threading: tapered threads, and the pipe threads BSPT (R, Rc) and NPT. The LinuxCNC post still writes G76 for a straight thread and writes a tapered one as G33 passes by itself. A LinuxCNC post you copied earlier needs `[thread_move]` for this (see the shipped post).
 - Threading: a menu of standard threads beside the thread field (metric coarse and fine, trapezoidal, UNC, UNF, BSPT, NPT).
 - Threading: the crest diameter at the end Z (X2) of a tapered thread is shown and can be typed instead of the taper.

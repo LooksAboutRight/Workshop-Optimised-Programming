@@ -1,14 +1,17 @@
-"""The turned outline of a solid part (from a STEP file) as lines and arcs (requirement C17).
+"""The turned outline of a solid part (from a STEP file) as lines and arcs (requirements C19, C20).
 
 The adapter `wop/adapters/step_files.py` reads the faces; this module knows nothing about files. Method:
 
 - the spindle axis is the line that most round faces (cylinders, cones, tori, surfaces of revolution) share;
 - every face round about that axis gives an exact piece of the profile in the (z, radius) half plane: a cylinder a
   line at its radius, a cone a sloping line, a torus or sphere an arc; faces square to the axis are the steps between;
-- the outside is the TURNED ENVELOPE: the largest radius of the part at every z. Faces that are not round about the
+- the section is worked out from the material at every Z (`turned_section.py`), so face grooves, recessed faces and bores
+  come out as they are; the outside is the section without the bores;
+- the largest radius is the TURNED ENVELOPE: the largest radius of the part at every z. Faces that are not round about the
   axis (flats, hexes, keyways, cross holes, splines) count only where they stick out beyond the round faces, so a hex
   comes out at its across-corners diameter and flats, keyways and cross holes drop out by themselves;
-- a bore is the smallest radius of the faces that face the axis (their outward normal points inward).
+- a face that looks at the axis (its outward normal points inward) has a void under it, down to the next face that looks
+  away (a face groove) or to the axis (a bore).
 
 The result is a drawing in the plane (drawing X = Z, drawing Y = radius) that `dxf_contour.contour_from_drawing`
 joins into a contour, as for a DXF section. Z0 is the front face; the part lies at negative Z.
@@ -27,6 +30,7 @@ from .constants import (
 )
 from .contour import ContourError
 from .dxf_contour import DxfArc, DxfDrawing, DxfImport, DxfLine, contour_from_chain
+from .turned_section import Edge, chains_of, extent, section_edges, split_section
 
 Vec3 = tuple[float, float, float]
 ZR = tuple[float, float]
@@ -66,6 +70,7 @@ class TurnedProfile:
     length: float
     max_diameter: float
     messages: tuple[str, ...]
+    section: DxfDrawing = DxfDrawing(())  # outside and bores in one outline: a loop for a bore right through
 
 
 @dataclass(frozen=True)
@@ -283,18 +288,16 @@ def _piece(span: _Span, za: float, zb: float) -> DxfLine | DxfArc:
     return DxfArc((span.zc, span.rc), span.radius, start % 360.0, end % 360.0)
 
 
-def _chain(runs: list[tuple[_Span, float, float]]) -> list[DxfLine | DxfArc]:
-    """The pieces of consecutive runs, joined by steps square to the axis where the radius jumps."""
+def _pieces(chain: list[Edge], front: float) -> DxfDrawing:
+    """The edges of the section as lines and arcs, with the front face at Z0."""
     pieces: list[DxfLine | DxfArc] = []
-    for index, (span, za, zb) in enumerate(runs):
-        if index:
-            previous, _pa, pb = runs[index - 1]
-            r_before, r_after = previous.at(pb), span.at(za)
-            if abs(r_before - r_after) > STEP_ENVELOPE_TOLERANCE_MM / 5:
-                pieces.append(DxfLine((za, r_before), (za, r_after)))
-        if zb - za > TINY_Z * 10:
-            pieces.append(_piece(span, za, zb))
-    return pieces
+    for edge in chain:
+        if edge.span is None:
+            pieces.append(DxfLine(edge.a, edge.b))
+        else:
+            low, high = sorted((edge.a[0], edge.b[0]))
+            pieces.append(_piece(edge.span, low, high))
+    return DxfDrawing(_shift(pieces, front))
 
 
 def _shift(pieces: list[DxfLine | DxfArc], front: float) -> tuple[DxfLine | DxfArc, ...]:
@@ -341,47 +344,30 @@ def turned_profile(solid: StepSolid, front_at_axis_end: bool = True) -> TurnedPr
     if features:
         messages.append(f"the outline follows {len(features)} straight piece(s) of non-round faces (for example hex corners)")
 
-    outside_runs = _envelope(round_spans + features, upper=True)
-    if any(span is None for span, _a, _b in outside_runs):
+    outer_runs = _envelope(round_spans + features, upper=True)
+    if any(span is None for span, _a, _b in outer_runs):
         messages.append("the part has a gap along its axis: only the longest piece is used")
-    bore_runs = _envelope([s for s in round_spans if s.inward], upper=False)
-    z_min = min(a for _s, a, _b in outside_runs)
-    z_max = max(b for _s, _a, b in outside_runs)
-
-    def bore_at(z: float) -> float:
-        for span, a, b in bore_runs:
-            if span is not None and a - TINY_Z * 10 <= z <= b + TINY_Z * 10:
-                return span.at(z)
-        return 0.0
-
-    solid_runs = [(s, a, b) for s, a, b in outside_runs if s is not None]
-    pieces = _chain(solid_runs)  # type: ignore[arg-type]
-    r_front, r_back = solid_runs[-1][0].at(z_max), solid_runs[0][0].at(z_min)
-    pieces = [DxfLine((z_min, bore_at(z_min)), (z_min, r_back))] + pieces + [DxfLine((z_max, r_front), (z_max, bore_at(z_max)))]
-    pieces = [p for p in pieces if not (isinstance(p, DxfLine) and math.dist(p.start, p.end) <= TINY_Z * 10)]
-
-    bores: list[DxfDrawing] = []
-    group: list[tuple[_Span, float, float]] = []
-    for span, a, b in bore_runs + [(None, z_max, z_max)]:
-        if span is not None:
-            group.append((span, a, b))
-            continue
-        if group:
-            bore = _chain(group)
-            low, high = group[0], group[-1]
-            if low[1] > z_min + STEP_ENVELOPE_TOLERANCE_MM:  # a blind bore: its bottom goes to the axis
-                bore.insert(0, DxfLine((low[1], 0.0), (low[1], low[0].at(low[1]))))
-            if high[2] < z_max - STEP_ENVELOPE_TOLERANCE_MM:
-                bore.append(DxfLine((high[2], high[0].at(high[2])), (high[2], 0.0)))
-            bores.append(DxfDrawing(_shift(bore, z_max)))
-            group = []
+    chains = chains_of(section_edges(outer_runs, round_spans))
+    if not chains:
+        raise ContourError("the part has no section to import")
+    main = max(chains, key=lambda c: (extent(c, lambda p: p[0])[1] - extent(c, lambda p: p[0])[0], extent(c, lambda p: p[1])[1]))
+    z_min, z_max = extent(main, lambda p: p[0])
+    cavities = sum(1 for c in chains if c is not main and z_min < extent(c, lambda p: p[0])[0] and extent(c, lambda p: p[0])[1] < z_max)
+    if cavities:
+        messages.append(f"{cavities} cavity(ies) inside the part, open at no face, are left out")
+    outside, bores = split_section(main)
     if other_round:
         messages.append(f"{other_round} round face(s) turn about other axes (cross holes, ...) and are not part of the outline")
     max_radius = max(
-        max(s.at(a), s.at(b), s.at(s.zc) if s.arc and a < s.zc < b else 0.0) for s, a, b in solid_runs  # type: ignore[union-attr]
+        max(edge.a[1], edge.b[1], edge.span.at(edge.span.zc) if edge.span is not None and edge.span.arc
+            and min(edge.a[0], edge.b[0]) < edge.span.zc < max(edge.a[0], edge.b[0]) else 0.0)
+        for edge in main
     )
+    if math.dist(main[0].a, main[-1].b) > STEP_ENVELOPE_TOLERANCE_MM and main[0].a[0] > main[-1].b[0]:
+        main = [edge.reversed() for edge in reversed(main)]
     return TurnedProfile(
-        DxfDrawing(_shift(pieces, z_max)), tuple(bores), z_max - z_min, 2 * max_radius, tuple(messages)
+        _pieces(outside, z_max), tuple(_pieces(bore, z_max) for bore in bores), z_max - z_min, 2 * max_radius, tuple(messages),
+        _pieces(main, z_max),
     )
 
 
@@ -389,3 +375,9 @@ def contour_from_profile(profile: TurnedProfile, bore: int | None = None) -> Dxf
     """The outside (bore None) or a bore of a turned profile as a contour definition, with the messages."""
     drawing = profile.outside if bore is None else profile.bores[bore]
     return contour_from_chain(DxfDrawing(drawing.entities, profile.messages))
+
+
+def contour_from_section(profile: TurnedProfile) -> DxfImport:
+    """The whole half section (a raw part): the outside, the end faces and everything open to them. A part with a bore right
+    through is a closed loop, any other part an open outline from the axis to the axis. Raises ContourError."""
+    return contour_from_chain(DxfDrawing(profile.section.entities, profile.messages))

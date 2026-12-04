@@ -110,8 +110,10 @@ Rules for this list:
 | C13 | Arcs from any valid combination of inputs | To be defined. | Future |
 | C4 | Ellipses and B-splines as a polyline | An ellipse and a B-spline convert within the tolerance. | Open: named as ignored in a DXF import |
 | C6 | DXF import in the sketch editor | A DXF with lines and arcs imports; unsupported entities are listed. | Done: tried with one real drawing |
-| C17 | STEP part import for a turning contour | The turned outline of a STEP solid (the outside or a bore, front at the end picked) imports as lines and arcs without a CAD library; faces that are not round about the axis are named (`tests/test_step_import.py`). | Done: 8 real parts (SolidWorks, Autodesk) import; not yet tried by the user; a revolved spline comes in as short lines |
+| C19 | STEP part import for a turning contour | The turned outline of a STEP solid (the outside or a bore, front at the end picked) imports as lines and arcs without a CAD library; faces that are not round about the axis are named (`tests/test_step_import.py`). | Done: 8 real parts (SolidWorks, Autodesk) import; not yet tried by the user; a revolved spline comes in as short lines |
 | C18 | A STEP or DXF import gets relations by itself: horizontal, vertical, tangent, on the axis, the Z0 point at the origin | The imported sketch solves without moving and without repeated relations; a dimension keeps a diameter horizontal (`tests/test_auto_relations.py`). | Done, not tried by the user |
+| C20 | A STEP part imports into a drawn raw part as its whole half section | Outside, end faces and everything open to them: a loop for a bore right through, else axis to axis; the clamping plane stays at the same stick-out; the result passes the raw part rule (`tests/test_step_raw_part.py`). | Done, not tried |
+| C21 | A STEP import keeps face grooves and recessed faces as they are | A face groove leaves the centre solid; a hub below the rim with a bore imports exactly; a cavity open at no face is left out with a message (`tests/test_step_grooves.py`). | Done, not tried |
 | C7 | One shape editor for contour, tool and workholding | `tests/test_sketch_targets.py` | Done |
 | N7 | Mirror, rotate by 90 degrees, move and offset of shapes | Each change leaves a shape that solves. | Done, not tried |
 

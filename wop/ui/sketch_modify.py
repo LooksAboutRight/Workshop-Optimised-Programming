@@ -12,14 +12,15 @@ from pathlib import Path
 
 from ..adapters.dxf_files import read_dxf
 from ..adapters.step_files import read_step
-from ..core.turned_profile import TurnedProfile, contour_from_profile, turned_profile
+from ..core.turned_profile import TurnedProfile, contour_from_profile, contour_from_section, turned_profile
 from ..core.contour import ContourError
 from ..core.contour_solver import build_contour
 from ..core.dxf_contour import DxfAxes, contour_from_drawing, shape_from_drawing
 from ..core.geometry import LineSegment, Point
 from ..core.sketch.corners import chamfer_corner, fillet_corner, is_corner
 from ..core.geometry.intersect import intersections
-from ..core.sketch.modes import TURNING, sketch_from_contour
+from ..core.sketch.modes import RAW_PART, TURNING, sketch_from_contour
+from ..core.sketch.raw_part_rule import keep_clamp_plane
 from ..core.sketch.mirror import AXIS_Z, mirror_pieces
 from ..core.sketch.model import SketchError
 from ..core.sketch.auto_relations import add_auto_relations
@@ -271,7 +272,7 @@ class SketchModifyMixin:
         self._notify()
         return list(messages) if ok else []
 
-    # --- STEP part (turning contour only) ----------------------------------------------------------------------------
+    # --- STEP part (turning contour and raw part) --------------------------------------------------------------------
 
     def read_part(self, path: Path) -> tuple[TurnedProfile, TurnedProfile] | None:
         """The turned profile of a STEP part with the front at either end, or None (the problem goes to `message`)."""
@@ -284,17 +285,22 @@ class SketchModifyMixin:
             return None
 
     def load_profile(self, profile: TurnedProfile, bore: int | None = None) -> list[str]:
-        """Replace the sketch with the outside (bore None) or a bore of a turned profile (one Undo step)."""
+        """Replace the sketch with the outside (bore None) or a bore of a turned profile (one Undo step). A raw part takes the
+        whole half section (`bore` is not used) and keeps the clamping plane."""
+        raw = self.mode is RAW_PART
+        notes: list[str] = []
         try:
-            imported = contour_from_profile(profile, bore)
+            imported = contour_from_section(profile) if raw else contour_from_profile(profile, bore)
             drawn = sketch_from_contour(build_contour("import", "import", imported.definition))
             related = add_auto_relations(drawn)  # horizontal, vertical, tangent, on the axis: a dimension keeps the shape
+            if raw:
+                notes.append(keep_clamp_plane(self.sketch, drawn))
             solve(drawn)
         except (ContourError, SketchError, ValueError) as error:
             self.message = str(error)
             self._notify()
             return []
-        return self._replace_sketch(drawn, (*imported.messages, f"{related} relations were added (horizontal, vertical, tangent, on the axis)"))
+        return self._replace_sketch(drawn, (*imported.messages, f"{related} relations were added (horizontal, vertical, tangent, on the axis)", *notes))
 
     # --- trim ---------------------------------------------------------------------------------------------------------
 

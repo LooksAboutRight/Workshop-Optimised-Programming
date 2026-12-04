@@ -29,7 +29,7 @@ from PySide6.QtWidgets import (
 
 from ...core.constants import GEOMETRY_TOLERANCE_MM
 from ...core.dxf_contour import DxfAxes, DxfLine
-from ...core.sketch.modes import TURNING
+from ...core.sketch.modes import RAW_PART, TURNING
 from ...core.sketch.model import SketchError
 from ..display_units import from_shown, shown_unit, to_shown
 from ..number_text import number_from_text
@@ -181,8 +181,8 @@ class SketchDialog(QDialog):
     def _import_dxf(self) -> None:
         if self.session.sketch.pieces() and QMessageBox.question(self, self.windowTitle(), "Replace the sketch with a drawing?") != QMessageBox.Yes:
             return
-        turning = self.session.mode is TURNING
-        name, _filter = QFileDialog.getOpenFileName(self, "Import", "", PART_FILTER if turning else DXF_FILTER)
+        takes_part = self.session.mode in (TURNING, RAW_PART)
+        name, _filter = QFileDialog.getOpenFileName(self, "Import", "", PART_FILTER if takes_part else DXF_FILTER)
         if not name:
             return
         if Path(name).suffix.lower() in STEP_SUFFIXES:
@@ -200,7 +200,7 @@ class SketchDialog(QDialog):
             QMessageBox.information(self, self.windowTitle(), "\n".join(messages))
 
     def _import_step(self, path: Path) -> None:
-        """A STEP part: the turned outline, with the front (Z0) at the end the user picks; outside or one of the bores."""
+        """A STEP part: the turned outline, with the front (Z0) at the end the user picks; outside or one of the bores (a raw part: all of it)."""
         profiles = self.session.read_part(path)
         if profiles is None:
             return
@@ -210,7 +210,7 @@ class SketchDialog(QDialog):
             return
         profile = profiles[ends.index(chosen)]
         bore = None
-        if profile.bores:
+        if profile.bores and self.session.mode is not RAW_PART:
             choices = ["Outside"] + [f"Bore {index + 1} (\u00d8{_top_diameter(b.entities):.3f} at its start)" for index, b in enumerate(profile.bores)]
             picked, accepted = QInputDialog.getItem(self, self.windowTitle(), "Which contour of the part?", choices, 0, False)
             if not accepted:
