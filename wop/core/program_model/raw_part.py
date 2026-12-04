@@ -10,7 +10,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..constants import DEFAULT_FRONT_Z_MM
 from ..contour import Contour
 
 
@@ -25,7 +24,7 @@ class RawPart:
     length_outside_mm: float  # required: the stick-out, how far it sticks out of the jaws
     inner_diameter_mm: float = 0  # 0 = solid bar
     length_mm: float | None = None  # the whole length; None = unlimited (long bar through the spindle)
-    front_z_mm: float = DEFAULT_FRONT_Z_MM
+    front_z_mm: float = 0  # a new project takes the preference DEFAULT_FRONT_Z_MM
     outline: Contour | None = None  # a drawn raw part (`raw_outline.py`): the numbers above are worked out from it, the stock is its shape
 
     def __post_init__(self) -> None:

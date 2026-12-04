@@ -15,6 +15,7 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
+from example_values import EXAMPLE_FRONT_Z_MM  # noqa: E402
 from wop.ui.app_model import AppModel  # noqa: E402
 from wop.ui.model.helpers import new_project, with_starter_tools  # noqa: E402
 
@@ -23,7 +24,7 @@ CUT_BEHIND_CLAMP_MM = 5
 
 
 def demo_model() -> AppModel:
-    model = AppModel(project=with_starter_tools(new_project()))
+    model = AppModel(project=with_starter_tools(new_project(EXAMPLE_FRONT_Z_MM)))
     index = model.add_block("turning")
     block = model.blocks[index]
     raw = model.project.program.raw_part

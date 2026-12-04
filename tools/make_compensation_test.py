@@ -18,6 +18,7 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
+from example_values import EXAMPLE_FACING_TARGET_Z_MM, EXAMPLE_FRONT_Z_MM  # noqa: E402
 from wop.core.blocks.turning_common import PassDirection  # noqa: E402
 from wop.core.contour import ArcCenterStep, ContourDefinition, LineStep  # noqa: E402
 from wop.core.contour_solver import build_contour  # noqa: E402
@@ -40,11 +41,11 @@ ALLOWANCE_MM = 0.3
 
 
 def compensation_test() -> AppModel:
-    model = AppModel(project=with_starter_tools(new_project()))
+    model = AppModel(project=with_starter_tools(new_project(EXAMPLE_FRONT_Z_MM)))
     model.set_contour(build_contour(CONTOUR_ID, "compensation test", ContourDefinition(Point(*START), STEPS)))
     tool = model.add_tool_of_type("holder")  # an ISO turning tool with a nose radius: without one nothing is compensated
     facing = model.add_block("facing")
-    model.replace_block(facing, replace(model.blocks[facing], tool_number=tool))
+    model.replace_block(facing, replace(model.blocks[facing], tool_number=tool, target_z_mm=EXAMPLE_FACING_TARGET_Z_MM))
     rough = model.add_block("turning_contour")
     model.replace_block(rough, replace(
         model.blocks[rough], name="rough", tool_number=tool, contour_id=CONTOUR_ID, pass_direction=PassDirection.ALONG_Z,

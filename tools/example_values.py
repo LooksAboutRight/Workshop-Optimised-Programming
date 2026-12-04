@@ -11,6 +11,9 @@ from dataclasses import fields, replace
 from wop.core.program_model.operations import SpindleMode, SpindleSetting
 
 CSS_LIMIT_RPM = 3000.0  # the top speed of the lathe
+# The examples have the front of the raw part at Z0 and face 1 mm off it, whatever the presets of a new project are.
+EXAMPLE_FRONT_Z_MM = 0
+EXAMPLE_FACING_TARGET_Z_MM = -1
 
 
 def css(metres_per_minute: float) -> SpindleSetting:

@@ -6,7 +6,7 @@ from dataclasses import dataclass, field, replace
 from typing import Callable
 
 from ...core.blocks.base import Safety
-from ...core.constants import RIGHT_ANGLE_DEG, STARTER_TOOL_HEIGHT_MM, STARTER_TOOL_WIDTH_MM
+from ...core.constants import DEFAULT_FRONT_Z_MM, RIGHT_ANGLE_DEG, STARTER_TOOL_HEIGHT_MM, STARTER_TOOL_WIDTH_MM
 from ...core.contour import Contour, ContourDefinition, LineStep
 from ...core.contour_solver import build_contour
 from ...core.geometry import Point
@@ -21,7 +21,7 @@ from ...core.tool_types.boring import BoringDefinition
 from ...core.tool_types.turning import TurningDefinition
 from ...core.verify import Finding
 from ..app_constants import DEFAULT_CLEARANCE_MM, DEFAULT_CONTOUR_LENGTH_MM, DEFAULT_NEW_PART_DIAMETER_MM, DEFAULT_NEW_PART_LENGTH_MM, DEFAULT_NEW_PART_MATERIAL
-from ..setup_form import NEW_SAFE_RADIUS_MM, NEW_SAFE_Z_MM
+from ..setup_form import safe_positions
 
 
 Listener = Callable[[], None]
@@ -117,10 +117,12 @@ def with_starter_tools(project: Project) -> Project:
     return replace(project, program=replace(project.program, tools=starter_tools()))
 
 
-def new_project() -> Project:
+def new_project(front_z_mm: float = DEFAULT_FRONT_Z_MM) -> Project:
+    """An empty project. `front_z_mm`: the front of the raw part (the examples have the face at Z0)."""
+    safe_radius, safe_z = safe_positions(DEFAULT_NEW_PART_DIAMETER_MM, front_z_mm)
     program = Program(
-        raw_part=RawPart(DEFAULT_NEW_PART_MATERIAL, DEFAULT_NEW_PART_DIAMETER_MM, DEFAULT_NEW_PART_LENGTH_MM),
+        raw_part=RawPart(DEFAULT_NEW_PART_MATERIAL, DEFAULT_NEW_PART_DIAMETER_MM, DEFAULT_NEW_PART_LENGTH_MM, front_z_mm=front_z_mm),
         tools=starter_tools() if NEW_PROJECT_USES_STUB_TOOLS else (),
-        safety=Safety(NEW_SAFE_RADIUS_MM, NEW_SAFE_Z_MM, DEFAULT_CLEARANCE_MM),
+        safety=Safety(safe_radius, safe_z, DEFAULT_CLEARANCE_MM),
     )
     return Project(program, ProjectSettings(), touched=())

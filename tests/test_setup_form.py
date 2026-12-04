@@ -51,7 +51,7 @@ class SetupFormTests(unittest.TestCase):
     def test_a_stick_out_longer_than_the_part_is_allowed(self):
         raw, _safety = setup_to_parts(SetupForm(stock_runs_through=False, length_outside_mm=40, length_mm=30))
         self.assertEqual(raw.length_inside_mm, 0)
-        self.assertEqual(raw.clamp_z_mm, -40)  # the plane stays where the stick-out puts it
+        self.assertEqual(raw.clamp_z_mm, -38)  # the plane stays where the stick-out puts it: 40 behind the front at Z2
 
     def test_a_part_that_cannot_exist_is_refused(self):
         for form in (SetupForm(outer_diameter_mm=0), SetupForm(inner_diameter_mm=40),
@@ -103,7 +103,7 @@ class SetupInTheModelTests(unittest.TestCase):
         self.assertEqual(self.model.program.raw_part.outer_diameter_mm, 50)
         self.assertEqual(self.model.program.raw_part.length_inside_mm, 20)  # 80 - the default stick-out of 60
         self.assertEqual(self.model.program.safety.safe_z_mm, 12)
-        self.assertEqual(self.model.setup_form(), replace(form, safe_radius_mm=35, change_radius_mm=35, change_z_mm=10))
+        self.assertEqual(self.model.setup_form(), replace(form, safe_radius_mm=35, change_radius_mm=35, change_z_mm=12))
         self.assertTrue(self.model.dirty)
 
     def test_the_safe_positions_follow_the_part_until_they_are_touched(self):

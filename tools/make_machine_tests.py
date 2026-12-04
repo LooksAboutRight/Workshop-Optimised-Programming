@@ -20,6 +20,7 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
+from example_values import EXAMPLE_FRONT_Z_MM  # noqa: E402
 from wop.core.blocks.custom_path import CustomPathBlock, PathMove, PathStep  # noqa: E402
 from wop.core.blocks.turning_common import TurningSide  # noqa: E402
 from wop.core.geometry import ArcDirection, Point  # noqa: E402
@@ -54,7 +55,7 @@ DRILL_DWELL_S = 2
 
 
 def new_model(title: str, diameter_mm: float = STOCK_DIAMETER_MM) -> AppModel:
-    model = AppModel(project=with_starter_tools(new_project()))
+    model = AppModel(project=with_starter_tools(new_project(EXAMPLE_FRONT_Z_MM)))
     for tool in tuple(model.program.tools):  # a new project comes with two tools; the tests make their own
         model.remove_tool(tool.number)
     model.set_setup_form(replace(model.setup_form(), title=title, outer_diameter_mm=diameter_mm))

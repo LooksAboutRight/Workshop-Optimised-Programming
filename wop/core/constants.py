@@ -17,8 +17,8 @@ COLLISION_PENETRATION_TOLERANCE_MM = 0.005
 # Thin obstacles smaller than this can be missed; 0.5 mm is a first guess.
 PATH_CHECK_STEP_MM = 0.5
 CUT_OFF_MIN_AREA_MM2 = 1e-3  # a piece smaller than this is a numerical sliver: never the held part, dropped without a word
-# Axial position of the end face of the raw part unless the user sets another.
-DEFAULT_FRONT_Z_MM = 0
+# Axial position of the end face of the raw part of a new project: stock in front of Z0, the finished face.
+DEFAULT_FRONT_Z_MM = 2
 # Material left uncut inside a block's outline that is smaller than this area is not
 # reported (slivers at corners and arcs); larger pieces are reported as unreachable.
 UNREACHED_MIN_AREA_MM2 = 0.25
@@ -59,7 +59,7 @@ POWER_EFFICIENCY = 0.8  # share of the spindle power that reaches the cutting ed
 DXF_MIN_LINE_LENGTH_MM = 0.01  # shorter lines are ignored
 # Facing runs past the centre (or the bore of a tube) by this many nose radii, so no pip is left.
 FACING_OVERTRAVEL_NOSE_FACTOR = 2
-FACING_TARGET_Z_MM = -1  # the target Z (the finished face) of a new facing block
+FACING_TARGET_Z_MM = 0  # the target Z (the finished face) of a new facing block
 # The finishing allowance of a turning block follows the nose radius of the tool until the user types a value (GUESSED, to review).
 TURNING_FINISH_ALLOWANCE_NOSE_FACTOR = 0.5
 COMPENSATION_LEAD_MARGIN_MM = 1  # lead-in and lead-out of a compensated finishing pass: the nose radius plus this

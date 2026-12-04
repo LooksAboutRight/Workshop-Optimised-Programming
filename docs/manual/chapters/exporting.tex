@@ -23,7 +23,7 @@ How the file gets to the machine depends on your set-up: a USB stick, the networ
 For the first run of a new program:
 \begin{enumerate}
   \item Open the G-code in a text editor and read the first lines and the first tool change.
-  \item Set the work offset of the machine to match the Setup: X zero is the centre line, and Z zero is the place that the Setup calls \field{Front z}, usually the front face of the part (Section~\ref{sec:project:holding}). The \field{Work offset} of the Setup must be the one you set on the lathe (Section~\ref{sec:project:settings}).
+  \item Set the work offset of the machine to match the Setup: X zero is the centre line, and Z zero is \file{Z0} of the program. The sawn end of the bar is at the \field{Front z} of the Setup (Section~\ref{sec:project:holding}): with \field{Front z} \file{2}, \file{Z0} is 2~mm behind the end of the bar, not on it. The \field{Work offset} of the Setup must be the one you set on the lathe (Section~\ref{sec:project:settings}).
   \item Touch off the tools. The tool offset numbers must match those in the program.
   \item Run the program with the part removed or with the tool well away from it, with your hand on the stop. Use the single block mode and a low rapid override.
   \item Then cut the first part. Look again at the first cuts.

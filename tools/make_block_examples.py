@@ -21,18 +21,18 @@ from wop.core.blocks import BLOCK_TYPES  # noqa: E402
 from wop.core.blocks.custom_path import CustomPathBlock  # noqa: E402
 from wop.ui.app_model import AppModel  # noqa: E402
 from wop.ui.model.helpers import new_project, with_starter_tools  # noqa: E402
-from example_values import CUSTOM_PATH, DRILLING, FACING, GROOVING, ROUGHING, THREADING, with_values  # noqa: E402
+from example_values import EXAMPLE_FACING_TARGET_Z_MM, EXAMPLE_FRONT_Z_MM, CUSTOM_PATH, DRILLING, FACING, GROOVING, ROUGHING, THREADING, with_values  # noqa: E402
 
 DEFAULT_FOLDER = PROJECT_ROOT / "examples" / "blocks"
 SHAFT_POINTS = ((8, 0), (8, -10), (12, -10), (12, -25), (14, -25), (14, -40))  # small at the free end, bigger towards the chuck
 CONTOUR_BLOCK = "turning_contour"
 SAVED_FROM_THE_WINDOW = ("custom_path",)  # a project of two blocks and a tool of its own: no tool writes it
-VALUES = {"facing": FACING, "turning": ROUGHING, "turning_contour": ROUGHING, "grooving": GROOVING, "drilling": DRILLING, "threading": THREADING, "custom_path": CUSTOM_PATH}  # what a lathe does, not what a new block gets
+VALUES = {"facing": dict(FACING, target_z_mm=EXAMPLE_FACING_TARGET_Z_MM), "turning": ROUGHING, "turning_contour": ROUGHING, "grooving": GROOVING, "drilling": DRILLING, "threading": THREADING, "custom_path": CUSTOM_PATH}  # what a lathe does, not what a new block gets
 TOOL_OF_BLOCK = {"drilling": "drill", "grooving": "groove", "threading": "thread"}  # the tool type these blocks are made for
 
 
 def example_model(type_name: str) -> AppModel:
-    model = AppModel(project=with_starter_tools(new_project()))
+    model = AppModel(project=with_starter_tools(new_project(EXAMPLE_FRONT_Z_MM)))
     index = model.add_block(type_name)
     if type_name in TOOL_OF_BLOCK:
         number = model.add_tool_of_type(TOOL_OF_BLOCK[type_name])

@@ -25,7 +25,7 @@ How the program is built and why: the current state only, in short bullets. Hist
 ## 4. Data model
 - `Project`: settings (title, X mode, work offset), `Program`, machine copy, touched marks.
 - `Program`: raw part, safety (safe position, optional tool change position, clearance), ordered blocks, contours, its own tools, workholding copy.
-- `RawPart`: material, outer and inner diameter (0 = solid), stick-out, length (None = bar stock).
+- `RawPart`: material, outer and inner diameter (0 = solid), stick-out, length (None = bar stock). A new project has its front at `DEFAULT_FRONT_Z_MM` (2: stock in front of the finished face at Z0, and a new facing block faces to 0); the shipped examples keep the face at Z0.
 - `Contour`: id, name, solved segments, the definition or the sketch, cutting flags, named points; blocks refer to it by id.
 - `Tool`: number, shape (closed outline of CUTTER and HOLDER pieces, tip at the origin), material, type and definition, named points, offset number, holding.
 - `Block`: base fields (tool, spindle, feed, coolant) plus type fields; a type is one file in `core/blocks/`; its form comes from the type hints.

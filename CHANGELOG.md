@@ -11,7 +11,7 @@ At a release, `Unreleased` becomes the new version heading with its date.
 ## [Unreleased]
 
 ### Added
-- The target Z of a new facing block is a preference (FACING_TARGET_Z_MM, built in -1 as before): set it to 0 if your finished face is Z0.
+- The target Z of a new facing block is a preference (FACING_TARGET_Z_MM).
 - Contour from points: Add block > Contour from points... types a turning contour as a table of corners (X, Z, a radius or chamfer), or pastes them as text; the sketch it makes is fully dimensioned (X as diameters, Z from Z0); Edit as points... on a contour changes it the same way (this replaces relations and dimensions added in the sketch editor).
 - Zoom without a mouse wheel: Ctrl+Up zooms in and Ctrl+Down zooms out in the sketch editor, the 2D picture and the 3D view.
 - Sketch editor: Ctrl + drag with the left button moves the picture, for a mouse without a middle button.
@@ -21,6 +21,7 @@ At a release, `Unreleased` becomes the new version heading with its date.
 - Window unit: File > Preferences > Program > DISPLAY_UNITS shows lengths, feeds and sketch dimensions in inches or millimetres (after a restart), whatever the unit of the machine. Messages and summaries follow it. A spindle speed field names its unit (RPM, m/min, or ft/min in inch). ISO tool sizes, the values in Preferences and the taper rise per 100 mm stay metric.
 - G-code in inches: an imperial machine writes `G20`, lengths and feeds in inches and constant surface speed in feet per minute (new post token `<units code>`, post settings `decimals_inch` and `feed_decimals_inch`).
 ### Changed
+- A new project now has the front of the raw part at Z2 (before: 0) and a new facing block faces to Z0 (before: -1): 2 mm of stock in front of the finished face. The safe Z and tool change Z of a new project move to Z12 with it. Both are in File > Preferences; saved projects do not change.
 - Sketch editor: the selection box that adds to the selection is now Ctrl + drag with the right button (before: Ctrl + drag with the left button, which now moves the picture). Ctrl + click still adds or removes one thing, now when the button is released.
 - Turning: the material that the rounded nose of the tool cannot reach (the corner of a sharp inner corner) now stays standing after the block, in the picture and for the next block; before, the block took the finished shape as cut. A note names it when it is more than 0.25 mm2.
 - Grooving: a cut-off (a groove to the axis) now starts its full-depth cutting at the wall of the part, so the part comes off at its length; before, the first plunge could be one one-sided cut away from it.
