@@ -84,6 +84,7 @@ How the program is built and why: the current state only, in short bullets. Hist
 - A sliver between stock and contour thinner than the largest `CUT_JITTER_MM` shift (0.0053 mm) is no removal.
 - A loop of the material with no area (`CUT_NEEDLE_AREA_MM2`) is dropped after every strip of a cut: each split would double it, and planning would hang.
 - Roughing never feeds back up towards the front: where the way up out of a dip would turn back, the tool rises straight up; a pass over a bump takes the level of its line, not where its ride begins.
+- The upper layers of a pocket are left out when a pass over a bump reaches it and takes no more than the depth of cut there
 - Not done: transverse passes only open to the outside, one depth grid per contour, plunge into pockets, undercut cutting.
 - The finishing pass of a left-hand tool (outside) is planned mirrored in Z and turned back with the same reflections (`mirror.Flip.operation`).
 

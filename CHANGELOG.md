@@ -26,6 +26,7 @@ At a release, `Unreleased` becomes the new version heading with its date.
 - The 2D picture again holds all tool paths, also the moves to the tool change position, but still opens zoomed to the part: zoom out (mouse wheel) to see everything, double click to come back.
 - Posts you made or copied before this change do not follow the new inch output. On an imperial machine they still write `G21` in the header (their setup uses `<code units_mm>`) while the numbers are in inches, so they must be updated: add `units_inch = G20` to `[codes]`, `G20` to the `units` group of `[modal_groups]`, and replace `<code units_mm>` with `<units code>` in the setup. Metric machines are not affected.
 ### Fixed
+- Turning along a contour: a shallow plunged pass is left out where a pass coming over a bump takes the same material in one cut.
 - Turning along a contour: the roughing no longer feeds back up a slope towards the front (cutting with the back of the tool), seen on long, slightly crowned parts. A pass over a bump also takes the line behind it, and a dip with no wall behind it is left by rising straight up.
 - Planning no longer hangs for minutes (with gigabytes of memory) on some projects, found with a left-hand turning tool: loops of material with no area are dropped as they arise. The 2D picture no longer fails when the tool of a block was just removed.
 - File > New, Open and Undo no longer crash with "tool T1 is not defined" when a tool was chosen in the Tools view.
