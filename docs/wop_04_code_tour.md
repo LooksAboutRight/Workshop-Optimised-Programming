@@ -216,6 +216,8 @@ It walks every move of every block with a model of the material (`current`, star
 
 Rapids also report RAPID_IN_MATERIAL. A cutting move removes the area of the tool body as it goes, so later positions see it gone. Other findings: CLAMP_PLANE (a cut behind the clamping plane) and SPINDLE_OFF (a cutting move with the spindle stopped). For a straight move it first asks the quick exact test (`_clearly_free`: the contact events of the analytic planner, `contacts.free_all_along`, with half the collision tolerance: the tool body against the finished part and the jaws, on a rapid the whole tool against the material, on a cutting move the holder), then, when that is not clearly free and the move is 1 mm long or more, the swept area (`_sweep_verdict`, which also says where a contact begins); a thin obstacle between two steps is not missed, and a clean move skips the steps. The material is kept by `_Material`: the cuts of the last moves are collected and taken out of it only when a test needs it exactly (free of the larger, older material is free of the material now). Rapid moves skip positions that are far from everything. A tool that reaches past the axis is also tested mirrored against the near side (the part is round). Each problem becomes a `Finding` (kind, block, move, point, text, remedy); the window marks the block and the export asks about them.
 
+An arc of large radius is first turned into straight chords (`_with_flat_arcs_as_chords`), so that it gets the exact test of a straight move; the chords keep the number of their move, and a problem is reported once for the whole arc.
+
 The planning rule of the project: the planner makes the geometry as drawn and does not hide a collision; this check reports every one.
 
 ### 7.3 Machine check and power

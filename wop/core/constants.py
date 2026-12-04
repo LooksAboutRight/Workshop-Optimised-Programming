@@ -516,4 +516,6 @@ PATH_OUTLINE_MAX_PIECES = 400  # GUESS: a part before a custom path block with m
 SAFE_POINT_KEY = "safe point"  # the locked point of a path sketch: where every block starts and the path begins
 CLAMP_PLANE_POINT = "clamping plane"  # the named point of a drawn raw part: where the jaws begin (only its Z counts)
 ATTACH_MM = 0.01  # the material a finishing pass leaves standing in a corner is grown by this to meet the part again (the cut leaves a gap of the snap distance)
+ARC_CHECK_SAGITTA_MM = 0.001  # the check follows an arc as straight chords this close to it (they get the exact swept-area test)
+ARC_CHECK_MIN_RADIUS_MM = 20.0  # ... when its radius is at least this; a smaller arc is followed in steps (below about this the chords are slower than the steps)
 REPLACED_DEFAULTS = apply_overrides(globals(), "wop.core.constants")

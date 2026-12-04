@@ -207,6 +207,7 @@ Rules for this list:
 |--------|-----------------|-------------------------|------------|
 | X2 | Reach check | A groove too narrow or deep for the tool is reported with the element. | Done |
 | X3 | Collision check of tool and holder | A holder that touches the shoulder is reported with block and position. | Done |
+| X21 | The check of a large arc is quick and counts as one move | An arc of 20 mm radius or more is checked as chords; a problem on it is reported once (`tests/test_check_flat_arcs.py`). | Done, not tried |
 | M3 | Cuts beyond the machine are flagged | A cut beyond the extent and an RPM outside the limits are flagged. | Done |
 | M4 | Spindle power check (an estimate) | A heavy cut is flagged, a light one is not. | Done: the sum per block not tried |
 | X8 | Written as drawn: the tool never shortens the geometry | An undercut the tool cannot reach: finishing goes as drawn, the problem list names the collision. | Done |
