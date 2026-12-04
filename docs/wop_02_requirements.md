@@ -273,6 +273,7 @@ Rules for this list:
 | O34 | Line numbers in a post | `tests/test_app_model.py` | Done, not tried |
 | O32 | Drilling cycles in a post | `tests/test_drill_cycles.py` | Partly: air cut fine; not tried in material |
 | O3 | The first post is for LinuxCNC, tested on a real machine | The G-code of a reference program runs on a LinuxCNC lathe. | Done: one lathe (Schaublin 125 CNC), see the README |
+| O35 | After a G76 thread the LinuxCNC posts go back to the start Z | The line after G76 is a rapid to the start Z (`tests/test_blocks_threading.py`). | Done, not tried on the machine |
 | O8 | Verification recorded per feature of a post | - | Dropped (the user checks what a post writes) |
 | O9 | Header comment for an unverified feature | - | Dropped |
 | O10 | Ask the user to send in machine results | - | Dropped |

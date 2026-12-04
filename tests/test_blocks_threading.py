@@ -88,6 +88,9 @@ class ThreadingTests(unittest.TestCase):
         text = generate_gcode(plan, shipped_post(), PostSettings(XInputMode.RADIUS)).text
         self.assertEqual(text.count("G76 "), 1)
         self.assertIn("G76 P1.5 Z-15 I-1 J0.3 K0.92 R2 Q29.5 H1", text)
+        lines = text.splitlines()
+        after = lines[next(i for i, line in enumerate(lines) if "G76 " in line) + 1]
+        self.assertRegex(after, r"G0 Z4\.5$")  # LinuxCNC's G76 ends at the end Z; WOP plans the next move from the start Z
 
     def test_the_removed_area_is_the_band_of_the_thread_depth_plus_the_flank_run_out(self):
         plan = plan_program(program(block(thread_depth_mm=1)))
