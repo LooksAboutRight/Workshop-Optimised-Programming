@@ -11,6 +11,7 @@ At a release, `Unreleased` becomes the new version heading with its date.
 ## [Unreleased]
 
 ### Added
+- Contour from points: Add block > Contour from points... types a turning contour as a table of corners (X, Z, a radius or chamfer), or pastes them as text; Edit as points... on a contour changes it the same way (this replaces relations and dimensions added in the sketch editor).
 - Zoom without a mouse wheel: Ctrl+Up zooms in and Ctrl+Down zooms out in the sketch editor, the 2D picture and the 3D view.
 - Sketch editor: Ctrl + drag with the left button moves the picture, for a mouse without a middle button.
 - Postprocessors: the new concept `[change_position]` writes the move to the tool change position with the code of the controller for it (for example G28 U0 W0). Without it nothing changes.
