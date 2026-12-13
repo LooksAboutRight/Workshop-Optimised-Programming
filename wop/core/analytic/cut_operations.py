@@ -22,7 +22,7 @@ from .cut_list import RoughingCuts
 from .rapids import clear_way
 from ..geometry.removal import cut
 from .tool_outline import tool_loops
-from .path_trim import cut_at_end, cut_at_start, nominal_point, tool_z_reach
+from .path_trim import cut_at_end, cut_at_start, nominal_point, nose_z_reach
 
 
 def _feed_moves(pieces: tuple[Segment, ...] | list[Segment], feed: float) -> list:
@@ -105,8 +105,8 @@ class FinishingJob:
     clear_x: float  # the radius beyond the material the tool goes out to where no free way is found
     entry: tuple[float, float] | None = None  # (dx, dz): the pass comes in to the first point of the tool path from there along that line
     exit: tuple[float, float] | None = None  # (dx, dz): the pass leaves the last point of the tool path along that line (a toolpath limit)
-    z_floor: float | None = None  # a Z- limit at the end of the travel: no part of the tool goes below it (the path is cut back there)
-    z_ceiling: float | None = None  # a limit at the start of the travel (a pass planned mirrored): no part of the tool goes above it
+    z_floor: float | None = None  # a limit at the end of the travel (Z-): the nose does not go below it (the path is cut back there)
+    z_ceiling: float | None = None  # a limit at the start of the travel (Z+): the nose does not go above it
 
 
 def finishing_pass(job: FinishingJob, material: list[Loop], start: Point, finish: Point) -> list:
@@ -128,7 +128,7 @@ def finishing_pass_on(job: FinishingJob, material: list[Loop], start: Point, fin
     along the path (a sharp inner corner keeps the corner the nose cannot reach), or None when the boolean could not work it out."""
     path, tool, outside, compensate, feed, clearance = job.path, job.tool, job.outside, job.compensate, job.feed, job.clearance
     pieces = reference_path(path, tool, outside)
-    low, high = tool_z_reach(tool)
+    low, high = nose_z_reach(tool)
     cut_end = cut_start = False
     if job.z_floor is not None:
         pieces, cut_end = cut_at_end(pieces, job.z_floor - low)

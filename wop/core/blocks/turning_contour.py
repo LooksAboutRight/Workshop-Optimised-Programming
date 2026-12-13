@@ -283,6 +283,15 @@ class ContourTurningBlock(Block):
             run_on.append(LineSegment(beyond, Point(inputs.path[-1].end.x, beyond.z)))
         return replace(inputs, path=[*body, *run_on])
 
+    def _in_front_of_z_plus(self, inputs: PlanInputs) -> list[Loop]:
+        """The material in front of the Z+ limit: it is not cut, so the roughing keeps out of it as out of the part; a line with no way in
+        past it is left out (a note)."""
+        if self.z_plus_limit_mm is None or not inputs.stock:
+            return []
+        reach = abs(inputs.outer) + abs(inputs.start_z) + max(abs(p.z) for s in inputs.path for p in (s.start, s.end)) + 1
+        front = Region.rectangle(-reach, self.z_plus_limit_mm, reach, reach)
+        return chains_of_region(region_of_loops(inputs.stock).intersection(front))
+
     def wanted_plan(self, context: BlockContext):
         inputs = self._roughing_inputs(context)
         if inputs is None:
@@ -324,7 +333,7 @@ class ContourTurningBlock(Block):
             inner=min(bounds.min_x, path[0].start.x) - clearance if outside else max(bounds.max_x, max(box_of(s)[2] for s in path)) + clearance,
             far_z=context.raw_part.clamp_z_mm - clearance, clearance=clearance, begin=begin, finish=finish,
             across=inputs.direction is LineDirection.ALONG_X, run_on=run_on, sequence=self._roughing_sequence(),
-            depth_of_cut=self.depth_of_cut_mm,
+            depth_of_cut=self.depth_of_cut_mm, stays=tuple(self._in_front_of_z_plus(inputs)),
         )
         try:
             return roughing_cuts(plan, inputs.stock, job)
@@ -362,12 +371,15 @@ class ContourTurningBlock(Block):
         _begin, finish = self._block_ends(context, inputs.start_z)
         feed = self.finish_feed_mm_per_rev or self.feed_mm_per_rev
         floor = self.z_minus_limit_mm if away is not None else None  # the pass stops where the tool reaches the limit (the user: "or what use is a limit")
-        job = FinishingJob(path, context.tool, outside, self.cutter_compensation, feed, context.safety.clearance_mm, outer, exit=away, z_floor=floor)
+        job = FinishingJob(path, context.tool, outside, self.cutter_compensation, feed, context.safety.clearance_mm, outer, exit=away, z_floor=floor,
+                           z_ceiling=self.z_plus_limit_mm)  # the pass starts where the nose reaches the Z+ limit
         if outside and back_direction(context.tool) < 0:  # a left-hand tool finishes from the chuck side towards the front: planned mirrored
             flip = MIRROR_Z  # the travel turns round: the end at the limit becomes the start, the way away the way in
             entry = None if away is None else (away[0], -away[1])
-            ceiling = None if floor is None else -floor
-            mirrored = replace(job, path=flip.path(path), tool=flip.tool(context.tool), exit=None, entry=entry, z_floor=None, z_ceiling=ceiling)
+            mirrored = replace(
+                job, path=flip.path(path), tool=flip.tool(context.tool), exit=None, entry=entry,
+                z_floor=None if job.z_ceiling is None else -job.z_ceiling, z_ceiling=None if floor is None else -floor,
+            )
             moves, flipped = finishing_pass_on(mirrored, flip.loops(material), flip.point(start), flip.point(finish))
             operations = [flip.operation(move) for move in moves]
             standing = None if flipped is None else flip.loops(flipped)
@@ -439,7 +451,10 @@ class ContourTurningBlock(Block):
         if self.limits.active:
             whole = whole.intersection(self._box(inputs))  # only inside the toolpath limits
             drawn_ring = removal_ring(inputs.full_path or inputs.path, inputs.outside, 0.0, inputs.outer, inputs.start_z)
-            protected = residual.difference(Region.from_segments(drawn_ring))  # the part as drawn; the stock beyond the limits may be touched
+            protected = residual.difference(Region.from_segments(drawn_ring))  # the part as drawn; the stock beyond a Z- or X limit may be touched
+            if self.z_plus_limit_mm is not None:  # ... but the stock in front of a Z+ limit is not cut: the checker reports a touch
+                front = self._in_front_of_z_plus(inputs)
+                protected = protected.union(region_of_loops(front)) if front else protected
         if whole.is_empty:
             return BlockResult(ends, Region.empty(), ("turning: nothing to remove",))
         try:

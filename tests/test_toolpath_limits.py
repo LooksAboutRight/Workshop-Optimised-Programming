@@ -108,6 +108,7 @@ class ContourBlockLimitTests(unittest.TestCase):
         result = contour_block(self.shape, z_plus_limit_mm=-38).generate(context(self.shape))
         self.assertLessEqual(max(op.end.z for op in cuts(result)), -38 + TOL)
         self.assertLess(result.removed.area, self.whole.removed.area)
+        self.assertTrue(result.protected.contains_point(Point(12, -20)), "the stock in front of the limit must not be touched")
 
     def test_the_x_limit_leaves_the_neck_and_finishes_straight_over_it(self):
         result = contour_block(self.shape, x_limit_radius_mm=6).generate(context(self.shape))
@@ -171,8 +172,8 @@ class BoltLimitTests(unittest.TestCase):
 
     def test_no_part_of_the_tool_goes_beyond_the_limit(self):
         # the user, 2026-11-23: "i need that finishing pass to stop at the limit or what use is a limit"
-        from wop.core.analytic.path_trim import tool_z_reach
-        low, _high = tool_z_reach(self.program.equipped_tool(1))
+        from wop.core.analytic.path_trim import nose_z_reach
+        low, _high = nose_z_reach(self.program.equipped_tool(1))
         self.assertGreaterEqual(min(op.end.z for op in self.moves) + low, -90 - TOL)
 
     def test_a_compensated_pass_stops_at_the_limit_with_its_contour_point_on_the_contour(self):
