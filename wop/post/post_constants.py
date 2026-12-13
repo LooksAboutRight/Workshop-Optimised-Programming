@@ -16,7 +16,7 @@ ARC_AS_LINES_DEVIATION_MM = 0.005
 # The template engine (post files, `*.post.ini`).
 POST_FILE_FORMAT_VERSION = 1
 POST_FILE_SUFFIX = ".post.ini"
-WOP_VERSION_TEXT = "0.1.0"  # the version of WOP, the same as `version` in pyproject.toml (`tests/test_version.py` checks it); the token <WOP version>
+WOP_VERSION_TEXT = "0.2.0"  # the version of WOP, the same as `version` in pyproject.toml (`tests/test_version.py` checks it); the token <WOP version>
 DEFAULT_LINE_NUMBER_PREFIX = "N"
 DEFAULT_LINE_NUMBER_START = 10
 DEFAULT_LINE_NUMBER_STEP = 10

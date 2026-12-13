@@ -2,7 +2,7 @@
 
 Workshop-style programming for LinuxCNC lathes (XZ): you describe the raw part, then add blocks (facing, turning, turning along a contour, grooving, drilling, threading, a path you draw, machine functions), and WOP plans the tool paths, checks them for collisions, estimates the power, shows the result in 2D and 3D and writes the G-code through a postprocessor. A partly tested LinuxCNC post comes with it; other controllers are supported through post description files, which you can write and edit yourself with the post editor. It is a quick workshop tool, not a CAM package: it plans what you draw, and tells you where the tool cannot reach or collides.
 
-Version 0.1.0, the first release. WOP is a standalone app (Windows and Linux); it has no connection to LinuxCNC yet, you copy the G-code file to the machine. A small bridge to LinuxCNC is planned for after the first release.
+Version 0.2.0. WOP is a standalone app (Windows and Linux); it has no connection to LinuxCNC yet, you copy the G-code file to the machine. A small bridge to LinuxCNC is planned for after the first release.
 
 <p align="center">
 <a href="docs/images/window_3d.png"><img src="docs/images/window_3d.png" width="40%" alt="The reference project in the 3D view: the blocks on the left, the part cut open in the middle, the form of the selected block on the right"></a>
@@ -18,7 +18,7 @@ Version 0.1.0, the first release. WOP is a standalone app (Windows and Linux); i
 - **The examples use my machine's tool change position and limits.** Set up your own machine (File > Machines) before you export G-code from one of them.
 
 ## Install
-**Windows: a portable, precompiled version in a zip.** Unpack `WOP-0.1.0-windows.zip` anywhere and start `WOP.exe`. Nothing is installed. Settings, machines and libraries are kept in the folder `user_data` next to `WOP.exe`, so you can copy the whole folder to another PC. If you delete the folder `user_data`, WOP uses `%APPDATA%\WOP` instead. The program is not signed: Windows SmartScreen or a virus scanner may warn about it the first time.
+**Windows: a portable, precompiled version in a zip.** Unpack `WOP-0.2.0-windows.zip` anywhere and start `WOP.exe`. Nothing is installed. Settings, machines and libraries are kept in the folder `user_data` next to `WOP.exe`, so you can copy the whole folder to another PC. If you delete the folder `user_data`, WOP uses `%APPDATA%\WOP` instead. The program is not signed: Windows SmartScreen or a virus scanner may warn about it the first time.
 
 **Linux** (tested on Debian 13 only; other Debian versions and distributions with Python 3.11 or newer and the venv module should work but are not tested):
 - Once, as root: `apt install python3-venv gcc python3-dev libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libegl1 libgl1 libfontconfig1 libdbus-1-3`. `gcc` and `python3-dev` are for compiling the core; the libraries after them are for the window: without them WOP starts with no window and the terminal says "Could not load the Qt platform plugin xcb".
