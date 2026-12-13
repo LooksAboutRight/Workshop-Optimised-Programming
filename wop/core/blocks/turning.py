@@ -56,13 +56,22 @@ class TurningBlock(Block):
     pass_direction: PassDirection = PassDirection.ALONG_Z
     start_corner: Corner = SHARP_CORNER
     shoulder_corner: Corner = SHARP_CORNER
-    finish_allowance_mm: float = 0
+    finish_allowance_mm: float = 0  # the finishing allowance in X (per side)
+    finish_allowance_z_mm: float | None = None  # the finishing allowance in Z; None: the same as in X
     finish_pass: bool = True  # False: only roughing; what the allowance leaves stays for a later block
     cutter_compensation: bool = False  # the finishing pass is a compensated contour: lead-in, lead-out and the contour points for a post with G41 / G42
     finish_feed_mm_per_rev: float | None = None
     finish_spindle_value: float | None = None  # rpm or m/min as for the spindle; None: as for roughing
 
     tool_default_fields = ("depth_of_cut_mm", "finish_allowance_mm")
+
+    @property
+    def allowance_z_mm(self) -> float:
+        """The finishing allowance in Z (the X one when the field is empty)."""
+        return self.finish_allowance_mm if self.finish_allowance_z_mm is None else self.finish_allowance_z_mm
+
+    def form_placeholders(self) -> dict[str, str]:
+        return {"finish_allowance_z_mm": f"same as X: {self.finish_allowance_mm:g} mm"}
 
     def with_tool_defaults(self, tool) -> "TurningBlock":
         return nose_radius_presets(self, tool)
@@ -74,7 +83,7 @@ class TurningBlock(Block):
         """The order of the form (the free comment is not shown)."""
         return (
             "name", "side", "pass_direction", "tool_number", "spindle", "target_radius_mm", "start_z_mm", "end_z_mm", "taper_deg",
-            "feed_mm_per_rev", "depth_of_cut_mm", "finish_allowance_mm", "finish_pass", "finish_feed_mm_per_rev", "finish_spindle_value", "cutter_compensation",
+            "feed_mm_per_rev", "depth_of_cut_mm", "finish_allowance_mm", "finish_allowance_z_mm", "finish_pass", "finish_feed_mm_per_rev", "finish_spindle_value", "cutter_compensation",
             "start_corner", "shoulder_corner", "coolant",
         )
 
@@ -82,7 +91,7 @@ class TurningBlock(Block):
         return frozenset({"finish_feed_mm_per_rev", "finish_spindle_value"})  # next to "Finishing pass"
 
     def form_labels(self) -> dict[str, str]:
-        return {"start_z_mm": "Start Z"}
+        return {"start_z_mm": "Start Z", "finish_allowance_mm": "Finishing allowance X (per side)", "finish_allowance_z_mm": "Finishing allowance Z"}
 
     def form_disabled(self) -> frozenset[str]:
         off = {"start_z_mm"}  # the block works it out: it begins where its material begins
@@ -108,7 +117,7 @@ class TurningBlock(Block):
             raise BlockError(f"the taper (its included angle) must lie between -{STRAIGHT_ANGLE_DEG:g} and {STRAIGHT_ANGLE_DEG:g} degrees")
         if self.feed_mm_per_rev <= 0 or self.depth_of_cut_mm <= 0:
             raise BlockError("feed and depth of cut must be greater than zero")
-        if self.finish_allowance_mm < 0:
+        if self.finish_allowance_mm < 0 or self.allowance_z_mm < 0:
             raise BlockError("finishing allowance must not be negative")
         if self.finish_feed_mm_per_rev is not None and self.finish_feed_mm_per_rev <= 0:
             raise BlockError("finishing feed must be greater than zero")
@@ -185,7 +194,8 @@ class TurningBlock(Block):
         twin = ContourTurningBlock(
             block_id=self.block_id, tool_number=self.tool_number, spindle=self.spindle, coolant=self.coolant, name=self.name,
             contour_id=contour.contour_id, side=self.side, feed_mm_per_rev=self.feed_mm_per_rev, depth_of_cut_mm=self.depth_of_cut_mm,
-            pass_direction=self.pass_direction, finish_allowance_mm=self.finish_allowance_mm, finish_pass=self.finish_pass,
+            pass_direction=self.pass_direction, finish_allowance_mm=self.finish_allowance_mm,
+            finish_allowance_z_mm=self.finish_allowance_z_mm, finish_pass=self.finish_pass,
             cutter_compensation=self.cutter_compensation, finish_feed_mm_per_rev=self.finish_feed_mm_per_rev,
             finish_spindle_value=self.finish_spindle_value,
         )

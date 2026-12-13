@@ -1,7 +1,7 @@
 {
  "format": 1,
  "settings": {
-  "title": "bolt from the user STEP part, Z- limit -90 (regression)",
+  "title": "bolt from a STEP part, Z- limit -90 (regression)",
   "x_mode": "DIAMETER",
   "work_offset": "G54"
  },

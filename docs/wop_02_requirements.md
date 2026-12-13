@@ -47,6 +47,9 @@ What the program does, how it is tested and how far it is. Design and guesses: `
 | B30 | Chamfer in a groove as wide as the blade | `test_groove_edges` | Done, not on machine |
 | B31 | A groove into a bore that frees the part is a part-off | `test_groove_edges` | Done, not on machine |
 | B32 | A groove edge lies on the surface at its own wall | `test_groove_edges` | Done, not on machine |
+| B34 | Toolpath limits Z+, Z-, X on a contour block | `test_toolpath_limits` | Done, not tried |
+| B35 | The limits of the chosen block are drawn | `test_toolpath_limits` | Done, not tried |
+| B36 | Finishing allowance in X and in Z | `test_allowance_xz` | Done, not tried |
 | N12 | Copy of a block or contour | The copy plans only the rest; Undo removes it | Done |
 
 ### Settings of every block

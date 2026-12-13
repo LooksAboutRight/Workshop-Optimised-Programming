@@ -54,6 +54,9 @@ class FacingBlock(Block):
             "overtravel_mm", "finish_allowance_mm", "finish_pass", "finish_feed_mm_per_rev", "finish_spindle_value", "coolant",
         )
 
+    def form_labels(self) -> dict[str, str]:
+        return {"finish_allowance_mm": "Finishing allowance Z"}
+
     def form_same_line(self) -> frozenset[str]:
         return frozenset({"finish_feed_mm_per_rev", "finish_spindle_value"})  # next to the "Finishing" checkbox
 

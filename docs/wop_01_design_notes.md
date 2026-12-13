@@ -61,7 +61,9 @@ Decisions, limits and guesses: the current state only. What calls what: `wop_04_
 - Defaults (GUESS): finishing allowance 0.5 x nose radius; facing overtravel 2 nose radii; finishing speed follows the roughing speed.
 - Facing: flat face at a target Z (preference), outside in or centre out. Stock in front is the raw part's Front z.
 - Turning, simple: outside or inside (boring), start chamfer or fillet, taper, along Z or across X; planned as a contour. Start Z is worked out, not typed.
-- Turning along a contour: plunge feed and depth, back clearance, style.
+- Turning along a contour: plunge feed and depth, back clearance, style, toolpath limits.
+- Toolpath limits (Z+, Z-, X): the contour and the material are clipped for that block only; the part as drawn stays protected. No allowance stands on a Z- limit; the finishing pass stops where the nose reaches a Z limit; the stock in front of Z+ is not cut. Facing and simple turning have none (the user's decision).
+- Finishing allowance X and Z (empty Z = X, both per side): the contour is pushed along the axis of the larger one, the planner offsets by the smaller. Grooving: X on the bottom, Z on the walls. Facing: Z only.
 - Grooving: plunges (Standard, Layers), finishing, pecking, parting off. Each wall edge: none, chamfer 45 degrees or fillet, cut in one move with the wall; a large edge in passes. A part-off cuts its first full depth at the wall of the part; Edges before full depth also cuts that edge first.
 - Drilling: on the axis to an absolute depth; peck modes, dwell.
 - Threading: straight or tapered, outside or inside; designations typed or picked (metric, Tr, UNC, UNF, BSPT, NPT); fixed RPM.

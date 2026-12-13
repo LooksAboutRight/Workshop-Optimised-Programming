@@ -95,7 +95,8 @@ class GroovingBlock(Block):
     peck_mode: GroovePeckMode = GroovePeckMode.CHIP_BREAK  # what the tool does between two pecks
     one_sided_mode: OneSidedMode = default_one_sided_mode()  # how the next field is given
     one_sided_cut_value: float = default_one_sided_value(default_one_sided_mode())  # most the blade may cut wide with air on one side: mm or % of the blade width
-    finish_allowance_mm: float = 0  # what the roughing leaves on the walls and the bottom
+    finish_allowance_mm: float = 0  # what the roughing leaves on the bottom (X, per side)
+    finish_allowance_z_mm: float | None = None  # the finishing allowance in Z; None: the same as in X: what the roughing leaves on the walls
     finish_pass: bool = False  # True (and an allowance): the finishing plunges and the pass along the bottom
     finish_feed_mm_per_rev: float | None = None  # None: the normal feed
     finish_spindle_value: float | None = None  # rpm or m/min as for the spindle; None: as for roughing
@@ -105,7 +106,7 @@ class GroovingBlock(Block):
         """The order of the form (the free comment is not shown)."""
         return (
             "name", "style", "side", "tool_number", "spindle", "feed_mm_per_rev", "start_z_mm", "width_mm", "bottom_radius_mm",
-            "right_edge_kind", "right_edge_mm", "left_edge_kind", "left_edge_mm", "peck_depth_mm", "peck_mode", "one_sided_mode", "one_sided_cut_value", "finish_allowance_mm", "finish_pass", "finish_feed_mm_per_rev",
+            "right_edge_kind", "right_edge_mm", "left_edge_kind", "left_edge_mm", "peck_depth_mm", "peck_mode", "one_sided_mode", "one_sided_cut_value", "finish_allowance_mm", "finish_allowance_z_mm", "finish_pass", "finish_feed_mm_per_rev",
             "finish_spindle_value", "coolant",
         )
 
@@ -126,7 +127,8 @@ class GroovingBlock(Block):
     def form_labels(self) -> dict[str, str]:
         return {"start_z_mm": "Groove Z (front edge)", "bottom_radius_mm": "Final X radius",
                 "right_edge_kind": "Right edge (face side)", "right_edge_mm": "size", "left_edge_kind": "Left edge (chuck side)", "left_edge_mm": "size",
-                "one_sided_mode": "One-sided cut in", "one_sided_cut_value": "Max one-sided cut"}  # short: a long label squeezes the form
+                "one_sided_mode": "One-sided cut in", "one_sided_cut_value": "Max one-sided cut",
+                "finish_allowance_mm": "Finishing allowance X (bottom)", "finish_allowance_z_mm": "Finishing allowance Z (walls)"}  # short: a long label squeezes the form
 
     def form_units(self) -> dict[str, str]:
         """The one-sided cut is a length or a percentage, as the mode says (a length follows the unit of the window)."""
@@ -187,7 +189,7 @@ class GroovingBlock(Block):
             raise BlockError("feed must be greater than zero")
         if self.peck_depth_mm is not None and self.peck_depth_mm <= 0:
             raise BlockError("the peck depth must be greater than zero")
-        if self.finish_allowance_mm < 0:
+        if self.finish_allowance_mm < 0 or self.allowance_z_mm < 0:
             raise BlockError("finishing allowance must not be negative")
         for label, kind, size in (("right", self.right_edge_kind, self.right_edge_mm), ("left", self.left_edge_kind, self.left_edge_mm)):
             if kind is not EdgeKind.NONE and size <= 0:
@@ -246,8 +248,9 @@ class GroovingBlock(Block):
         for edge_region_ in edges:
             planned = planned.union(residual.intersection(edge_region_))  # the part the edges take off is cut too
 
-        allowance = self.finish_allowance_mm
-        finishing = self.finish_pass and allowance > 0
+        allowance, wall = self.finish_allowance_mm, self.allowance_z_mm  # on the bottom (X) and on the walls (Z)
+        left_over = allowance > 0 or wall > 0
+        finishing = self.finish_pass and left_over
         rough_bottom = self.bottom_radius_mm + place.sign * allowance
         self._check_allowance(place, rough_bottom)
         self._check_edges(place)
@@ -287,9 +290,9 @@ class GroovingBlock(Block):
         path.operations.append(self._footer())
 
         wanted = planned
-        if allowance > 0 and not finishing and place.z_high - place.z_low > 2 * allowance:  # the allowance stays on the part
+        if left_over and not finishing and place.z_high - place.z_low > 2 * wall:  # the allowance stays on the part
             low_x, high_x = sorted((rough_bottom, place.outer))
-            wanted = residual.intersection(Region.rectangle(low_x, place.z_low + allowance, high_x, place.z_high - allowance))
+            wanted = residual.intersection(Region.rectangle(low_x, place.z_low + wall, high_x, place.z_high - wall))
         for edge_region_ in edges:
             wanted = wanted.union(residual.intersection(edge_region_))
         removed, messages = report_uncut(self.name or self.type_name, wanted, sweeper.current)
@@ -300,6 +303,14 @@ class GroovingBlock(Block):
         if place.solid:
             messages.insert(0, "grooving inside starts in solid material (there is no bore): drill and bore first unless the tool can cut at the centre")
         return BlockResult(tuple(path.operations), removed, tuple(messages))
+
+    @property
+    def allowance_z_mm(self) -> float:
+        """The finishing allowance in Z (the X one when the field is empty)."""
+        return self.finish_allowance_mm if self.finish_allowance_z_mm is None else self.finish_allowance_z_mm
+
+    def form_placeholders(self) -> dict[str, str]:
+        return {"finish_allowance_z_mm": f"same as X: {self.finish_allowance_mm:g} mm"}
 
     def _edge_moves(self, side: str, size_mm: float | None, place: "_Place"):
         """How the corner of the blade cuts an edge: all of it, or the part of this size (one of the first passes of a large edge)."""
@@ -367,9 +378,9 @@ class GroovingBlock(Block):
         )
 
     def _check_allowance(self, place: "_Place", rough_bottom: float) -> None:
-        allowance = self.finish_allowance_mm
-        if 2 * allowance >= self.width_mm - GEOMETRY_TOLERANCE_MM and allowance > 0:
-            raise BlockError(f"the finishing allowance ({allowance:g} mm on each wall) is half the groove width ({self.width_mm:g} mm) or more")
+        allowance, wall = self.finish_allowance_mm, self.allowance_z_mm
+        if 2 * wall >= self.width_mm - GEOMETRY_TOLERANCE_MM and wall > 0:
+            raise BlockError(f"the finishing allowance ({wall:g} mm on each wall) is half the groove width ({self.width_mm:g} mm) or more")
         if place.sign * (place.surface - rough_bottom) <= GEOMETRY_TOLERANCE_MM:
             raise BlockError(f"the finishing allowance ({allowance:g} mm) is as deep as the groove or deeper")
 
@@ -388,7 +399,7 @@ class GroovingBlock(Block):
 
     def _groove_input(self, place: "_Place", rough_bottom: float, finishing: bool, cuts_off: bool) -> GrooveInput:
         """What a style needs to decide the order and depth of the plunges."""
-        allowance = self.finish_allowance_mm
+        allowance = self.allowance_z_mm  # on the walls
         blade = place.blade
         # a wall with an edge keeps a thin skin when the roughing is done, so that the edge and the wall are cut in one move
         skin_low = allowance if allowance > 0 or self.left_edge_kind is EdgeKind.NONE else GROOVE_EDGE_SKIN_MM

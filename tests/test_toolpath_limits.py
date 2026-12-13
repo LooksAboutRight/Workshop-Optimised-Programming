@@ -99,7 +99,7 @@ class ContourBlockLimitTests(unittest.TestCase):
         self.assertTrue(any(op.end.is_close(Point(9, -14)) for op in finishing), "away at 45 degrees by the clearance")
 
     def test_the_roughing_leaves_no_allowance_on_a_z_minus_limit(self):
-        # the limit is no wall of the part: the lines go right to it (the user's bug 2026-11-23: a wall of the allowance stood there)
+        # the limit is no wall of the part: the lines go right to it (a wall of the allowance once stood there)
         result = contour_block(self.shape, z_minus_limit_mm=-15).generate(context(self.shape))
         ends = [op.end.z for op in cuts(result)[:-len(finishing_moves(result))]]
         self.assertAlmostEqual(min(ends), -15, delta=TOL)
@@ -144,7 +144,7 @@ if __name__ == "__main__":
 
 
 class BoltLimitTests(unittest.TestCase):
-    """The user's bolt (from his STEP part, front at the thread) with a Z- limit of -90 and a tool with a nose radius of 0.8 (bug 2026-11-23:
+    """A bolt from a STEP part (front at the thread) with a Z- limit of -90 and a tool with a nose radius of 0.8 (a bug:
     the 45-degree way away was nose-compensated with the contour: the tool dipped into the finished diameter and then fed up through the
     allowance the roughing had left on the limit)."""
 
@@ -171,7 +171,7 @@ class BoltLimitTests(unittest.TestCase):
         self.assertTrue(any(abs(op.end.x - 6.3) <= TOL and op.end.z <= -90 + TOL for op in diameter), "finished right up to the limit")
 
     def test_no_part_of_the_tool_goes_beyond_the_limit(self):
-        # the user, 2026-11-23: "i need that finishing pass to stop at the limit or what use is a limit"
+        # the finishing pass stops at the limit too
         from wop.core.analytic.path_trim import nose_z_reach
         low, _high = nose_z_reach(self.program.equipped_tool(1))
         self.assertGreaterEqual(min(op.end.z for op in self.moves) + low, -90 - TOL)

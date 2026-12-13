@@ -446,6 +446,7 @@
           "size_mm": 1.5
         },
         "finish_allowance_mm": 0.3,
+        "finish_allowance_z_mm": null,
         "finish_pass": true,
         "cutter_compensation": false,
         "finish_feed_mm_per_rev": 0.1,
@@ -483,6 +484,7 @@
           "size_mm": 0
         },
         "finish_allowance_mm": 0,
+        "finish_allowance_z_mm": null,
         "finish_pass": true,
         "cutter_compensation": false,
         "finish_feed_mm_per_rev": 0.1,
@@ -520,6 +522,7 @@
           "size_mm": 1
         },
         "finish_allowance_mm": 0.2,
+        "finish_allowance_z_mm": null,
         "finish_pass": true,
         "cutter_compensation": false,
         "finish_feed_mm_per_rev": 0.05,
@@ -546,6 +549,7 @@
         "depth_of_cut_mm": 1,
         "pass_direction": "ALONG_Z",
         "finish_allowance_mm": 0.2,
+        "finish_allowance_z_mm": null,
         "finish_pass": true,
         "cutter_compensation": false,
         "finish_feed_mm_per_rev": 0.1,
@@ -553,7 +557,10 @@
         "plunge_feed_mm_per_rev": null,
         "plunge_depth_of_cut_mm": null,
         "min_free_angle_deg": 5,
-        "style": "standard"
+        "style": "standard",
+        "z_plus_limit_mm": null,
+        "z_minus_limit_mm": null,
+        "x_limit_radius_mm": null
       }
     }
   ]

@@ -1,4 +1,4 @@
-"""Toolpath limits of a block (B30, B31): the block cuts only between two Z values and not beyond one radius, the contour itself stays as
+"""Toolpath limits of a block (B34): the block cuts only between two Z values and not beyond one radius, the contour itself stays as
 it is. The contour block plans from the contour clipped to the limits (`limited_path`) and from the material clipped to them (`limit_box`);
 the ways in and out and the collision check still see all the material.
 

@@ -453,6 +453,7 @@
         "one_sided_mode": "MM",
         "one_sided_cut_value": 1,
         "finish_allowance_mm": 0,
+        "finish_allowance_z_mm": null,
         "finish_pass": false,
         "finish_feed_mm_per_rev": null,
         "finish_spindle_value": null,

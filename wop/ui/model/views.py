@@ -213,7 +213,7 @@ class ViewsMixin:
         return self._of_selected(analysis, upto_block, "target_outline")
 
     def selected_limits(self, analysis: Analysis, upto_block: int | None = None) -> tuple[Segment, ...]:
-        """The toolpath limits of the block chosen in the flow list (B32), as lines; only while it is chosen."""
+        """The toolpath limits of the block chosen in the flow list (B35), as lines; only while it is chosen."""
         return self._of_selected(analysis, upto_block, "limit_lines")
 
     def _of_selected(self, analysis: Analysis, upto_block: int | None, hook: str) -> tuple[Segment, ...]:
