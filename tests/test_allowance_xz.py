@@ -2,12 +2,14 @@
 
 import unittest
 from dataclasses import replace
+from unittest import mock
 
 from wop.core.analytic.allowance_xz import pushed
 from wop.core.blocks.turning import TurningBlock
 from wop.core.blocks.turning_common import TurningSide
 from wop.core.geometry import LineSegment, Point
 from wop.core.program_model.operations import LinearMove
+from wop.ui import app_constants
 from wop.ui.block_forms import form_for
 
 from .test_blocks_grooving import block as groove
@@ -69,6 +71,12 @@ class ContourAndTurningTests(unittest.TestCase):
         specs = {spec.path[0]: spec for spec in form_for(contour_block(self.shape)) if len(spec.path) == 1}
         self.assertIn("same as X", specs["finish_allowance_z_mm"].placeholder)
         self.assertIn("per side", specs["finish_allowance_mm"].label)
+
+    def test_the_grey_text_follows_the_unit_of_the_window(self):
+        with mock.patch.object(app_constants, "DISPLAY_UNITS", "inch"):
+            specs = form_for(replace(contour_block(self.shape), finish_allowance_mm=0.254))
+        texts = [spec.placeholder for spec in specs if spec.path == ("finish_allowance_z_mm",)]
+        self.assertEqual(texts, ["same as X: 0.01 in"])
 
 
 class GroovingTests(unittest.TestCase):

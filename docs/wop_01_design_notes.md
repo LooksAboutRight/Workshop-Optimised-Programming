@@ -130,7 +130,7 @@ Decisions, limits and guesses: the current state only. What calls what: `wop_04_
 - Windows release: a zip (`tools/build_exe.py`), no installer, not signed; `opengl32sw.dll` stays in for old PCs.
 - Linux: `tools/install_linux_compiled.sh`; without the compiled core a small PC freezes while planning. Only Debian 13 tested.
 - No freeze watchdog: its dump crashed the program on a slow computer.
-- GitHub: private history stays on Gitea; one public commit per release with tag, zip and SHA-256.
+- GitHub: full history; `dev` for the work, `main` for releases, each with tag, zip and SHA-256.
 
 ## 17. Integration
 - None in the first release; a small bridge to LinuxCNC later. All logic stays in core.

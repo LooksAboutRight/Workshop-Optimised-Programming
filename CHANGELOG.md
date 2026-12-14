@@ -10,7 +10,7 @@ At a release, `Unreleased` becomes the new version heading with its date.
 
 ## [Unreleased]
 
-## [0.2.0] - 2026-12-13
+## [0.2.0] - 2026-12-14
 
 Entries marked (Becksvill) are based on work contributed by Becksvill.
 
